@@ -1842,17 +1842,12 @@
       "id": "city-map.valley.icon.moon-pool",
       "name": "月光湖",
       "module": "CityMap",
-      "status": "candidate",
+      "status": "retired",
       "loadTiming": "preview-only",
-      "availability": "独立图标历史对照，现行整绘地图和 Main 不再引用。",
+      "availability": "2026-11-28 清理：Unity 副本已删除（与同地点 Storybook 地标重复），保留条目追溯。",
       "use": "独立透明地图图标。",
       "plannedBytes": 61440,
-      "files": [
-        {
-          "role": "candidate",
-          "path": "unity/HomelessPetHelper/Assets/Art/CityMap/ValleyIcons/T_Valley_MoonPool.png"
-        }
-      ],
+      "files": [],
       "generation": {
         "tool": "用户提供生成素材 / Sharp 抠图",
         "record": "art-source/city-map-icons-20261124/README.md"
@@ -1917,17 +1912,12 @@
       "id": "city-map.valley.icon.cloud-park",
       "name": "云朵乐园",
       "module": "CityMap",
-      "status": "candidate",
+      "status": "retired",
       "loadTiming": "preview-only",
-      "availability": "独立图标历史对照，现行整绘地图和 Main 不再引用。",
+      "availability": "2026-11-28 清理：Unity 副本已删除（与同地点 Storybook 地标重复），保留条目追溯。",
       "use": "独立透明地图图标。",
       "plannedBytes": 61440,
-      "files": [
-        {
-          "role": "candidate",
-          "path": "unity/HomelessPetHelper/Assets/Art/CityMap/ValleyIcons/T_Valley_CloudPark.png"
-        }
-      ],
+      "files": [],
       "generation": {
         "tool": "用户提供生成素材 / Sharp 抠图",
         "record": "art-source/city-map-icons-20261124/README.md"
@@ -1992,17 +1982,12 @@
       "id": "city-map.valley.icon.freeze-dry-factory",
       "name": "冻干工厂",
       "module": "CityMap",
-      "status": "candidate",
+      "status": "retired",
       "loadTiming": "preview-only",
-      "availability": "独立图标历史对照，现行整绘地图和 Main 不再引用。",
+      "availability": "2026-11-28 清理：Unity 副本已删除（与同地点 Storybook 地标重复），保留条目追溯。",
       "use": "独立透明地图图标。",
       "plannedBytes": 61440,
-      "files": [
-        {
-          "role": "candidate",
-          "path": "unity/HomelessPetHelper/Assets/Art/CityMap/ValleyIcons/T_Valley_FreezeDryFactory.png"
-        }
-      ],
+      "files": [],
       "generation": {
         "tool": "用户提供生成素材 / Sharp 抠图",
         "record": "art-source/city-map-icons-20261124/README.md"
@@ -2017,17 +2002,12 @@
       "id": "city-map.valley.icon.bubble-pool",
       "name": "泡泡湖",
       "module": "CityMap",
-      "status": "candidate",
+      "status": "retired",
       "loadTiming": "preview-only",
-      "availability": "独立图标历史对照，现行整绘地图和 Main 不再引用。",
+      "availability": "2026-11-28 清理：Unity 副本已删除（与同地点 Storybook 地标重复），保留条目追溯。",
       "use": "独立透明地图图标。",
       "plannedBytes": 61440,
-      "files": [
-        {
-          "role": "candidate",
-          "path": "unity/HomelessPetHelper/Assets/Art/CityMap/ValleyIcons/T_Valley_BubblePool.png"
-        }
-      ],
+      "files": [],
       "generation": {
         "tool": "本机 ComfyUI / Qwen Image 2.1 + Sharp",
         "record": "art-source/city-map-icons-20261124/README.md"
@@ -2067,17 +2047,12 @@
       "id": "city-map.valley.icon.mushroom-hill",
       "name": "蘑菇丘",
       "module": "CityMap",
-      "status": "candidate",
+      "status": "retired",
       "loadTiming": "preview-only",
-      "availability": "独立图标历史对照，现行整绘地图和 Main 不再引用。",
+      "availability": "2026-11-28 清理：Unity 副本已删除（与同地点 Storybook 地标重复），保留条目追溯。",
       "use": "独立透明地图图标。",
       "plannedBytes": 61440,
-      "files": [
-        {
-          "role": "candidate",
-          "path": "unity/HomelessPetHelper/Assets/Art/CityMap/ValleyIcons/T_Valley_MushroomHill.png"
-        }
-      ],
+      "files": [],
       "generation": {
         "tool": "用户提供生成素材 / Sharp 抠图",
         "record": "art-source/city-map-icons-20261124/README.md"

@@ -24,7 +24,6 @@ namespace HomelessPetHelper.Tests.EditMode
             Assert.That(bytes[0], Is.Zero);
         }
 
-        [TestCase("Panel_StationWhiteboard", false)]
         [TestCase("Panel_StationLoop", true)]
         public void AllStationBindingsAreSavedAndSceneIsExcludedFromBuild(string panel, bool expandable)
         {

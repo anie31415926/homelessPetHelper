@@ -55,8 +55,7 @@ namespace HomelessPetHelper.Tests.PlayMode
         [UnityTest]
         public IEnumerator AlternateSavedPreviewsKeepReadableInitialLayouts()
         {
-            foreach (string scene in new[] { "SC_OptionWhiteboard", "SC_RescueCase", "SC_StationWhiteboard",
-                "PetMotion/SC_PetMotion" })
+            foreach (string scene in new[] { "PetMotion/SC_PetMotion" })
             {
                 yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                     "Assets/EditorScenes/" + scene + ".unity", new LoadSceneParameters());

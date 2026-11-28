@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using HomelessPetHelper.Bootstrap;
 using HomelessPetHelper.Editor.CityMap;
-using HomelessPetHelper.Editor.OptionPreview;
 using HomelessPetHelper.Modules.Outing;
 using HomelessPetHelper.Modules.Outing.UI;
 using NUnit.Framework;

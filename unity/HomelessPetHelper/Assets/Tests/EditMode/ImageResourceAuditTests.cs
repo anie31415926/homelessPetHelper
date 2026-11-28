@@ -213,7 +213,8 @@ namespace HomelessPetHelper.Tests.EditMode
             {
                 EditorBuildSettings.scenes = new[]
                 {
-                    new EditorBuildSettingsScene("Assets/EditorScenes/SC_StationWhiteboard.unity", true)
+                    new EditorBuildSettingsScene(
+                        "Assets/EditorScenes/StationHabitat/SC_StationScene.unity", true)
                 };
                 ImageAuditReport report = ImageResourceAudit.Scan();
                 Assert.That(report.Textures.Single(item => item.Path.EndsWith("T_Pet_original.png"))

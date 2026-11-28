@@ -75,18 +75,6 @@ namespace HomelessPetHelper.Editor.StationHabitat
                         button.name == "OverlayReturn" || button.name == "OverlayReplay" ? "ui.open" : "ui.tap";
                 }
             });
-            Edit("Assets/Prefabs/Panels/Panel_StationWhiteboard.prefab", root =>
-            {
-                var panel = root.GetComponent<StationPanelView>();
-                if (Read<Text>(panel, "_careAvailability") != null) return;
-                var condition = Read<Text>(panel, "_condition");
-                var reason = Rect("CareAvailability", condition.transform.parent).gameObject.AddComponent<Text>();
-                reason.font = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
-                var skin = new StationUiSkin(); skin.Text(reason, skin.Metrics.auxiliarySize);
-                Element(reason.transform, 0).preferredHeight = -1;
-                reason.gameObject.SetActive(false);
-                Bind(panel, "_careAvailability", reason);
-            });
             AssetDatabase.SaveAssets();
         }
 
