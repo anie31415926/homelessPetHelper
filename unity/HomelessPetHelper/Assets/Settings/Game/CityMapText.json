@@ -55,6 +55,7 @@
     { "key": "return", "value": "返回救助站" },
     { "key": "reopen", "value": "查看山谷地图" },
     { "key": "arrived", "value": "已抵达 · {0}" },
+    { "key": "field.caption", "value": "{0} · {1}" },
     { "key": "arrived.detail", "value": "本次外出仍在进行中。\n尚未完成的求助会在返回后重新开放。" },
     { "key": "arrived.exploring", "value": "本次外出仍在进行中。\n可以在需要时返回救助站。" },
     { "key": "station", "value": "已回到救助站" },

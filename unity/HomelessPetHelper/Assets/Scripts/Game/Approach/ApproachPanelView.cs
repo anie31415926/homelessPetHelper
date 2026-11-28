@@ -45,6 +45,8 @@ namespace HomelessPetHelper.Game.Approach
         private ILevelOverlay _overlay;
         private GuideSession _guide;
         [SerializeField] private UiText _title, _instruction, _feedback, _summary, _seed;
+        [SerializeField] private UiText _mapCaption;
+        private string _mapName = string.Empty;
         [SerializeField] private ApproachCommandView _move, _bridge, _litter, _weeds, _mud, _undo, _continue,
             _pause, _return;
         [SerializeField] private Color _floorColor, _wallColor, _waterColor, _bridgeColor, _boxColor,
@@ -159,6 +161,15 @@ namespace HomelessPetHelper.Game.Approach
             _feedbackKey = !_exploring && SceneMode && _scene.Layout.IllustratedInterior && !session.IsAnimalRevealed &&
                 session.Template.Mode == ApproachMode.Cleanup ? "treehouse.clue" : "ready";
             _noticeUntil = 0;
+        }
+
+        /// <summary>Sets the location caption shown in the panel's top-left corner in both presentations.</summary>
+        public void SetMapName(string mapName)
+        {
+            _mapName = mapName ?? string.Empty;
+            if (_mapCaption == null) return;
+            _mapCaption.gameObject.SetActive(!string.IsNullOrEmpty(_mapName));
+            if (_mapCaption.text != _mapName) _mapCaption.text = _mapName;
         }
 
         public static void ValidateText(OptionPreviewText text)
@@ -407,8 +418,19 @@ namespace HomelessPetHelper.Game.Approach
             string route = _text.Get(_session.IsComplete ? "route.ready" : "route.blocked");
             _summary.text = _exploring ? route : _text.Get("summary", _text.Get(_dog ? "animal.dog" : "animal.cat"), route);
             SetFeedback(_feedbackKey);
-            foreach (var label in new[] { _title, _instruction, _summary, _feedback, _seed })
+            foreach (var label in new[] { _instruction, _summary, _feedback })
                 label.gameObject.SetActive(!SceneMode);
+            // The location caption owns the panel's top-left line in both presentations. It takes
+            // the vertical space of the old whiteboard heading and phase hint so a long 地名 never
+            // clips; without a configured name the original heading stays as the fallback.
+            bool hasMapName = !string.IsNullOrEmpty(_mapName);
+            if (_mapCaption != null)
+            {
+                _mapCaption.gameObject.SetActive(hasMapName);
+                if (_mapCaption.text != _mapName) _mapCaption.text = _mapName;
+            }
+            _title.gameObject.SetActive(!hasMapName && !SceneMode);
+            _seed.gameObject.SetActive(false);
             _sceneMenu.SetActive(SceneMode && _overlay == null && _session.IsSuspended);
             _objectives.gameObject.SetActive(SceneMode && _overlay != null);
             if (!SceneMode) _sceneNotice.gameObject.SetActive(false);

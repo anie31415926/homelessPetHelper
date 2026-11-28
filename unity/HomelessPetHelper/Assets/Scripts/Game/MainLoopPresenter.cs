@@ -406,6 +406,14 @@ namespace HomelessPetHelper.Game
             return _overlays;
         }
 
+        private string ApproachMapCaption(string pointId)
+        {
+            string mapName = _mapText.Get("title");
+            string place = _config.Definition.TryGetPoint(pointId, out var point)
+                ? _mapText.Get(point.DisplayNameKey) : string.Empty;
+            return string.IsNullOrEmpty(place) ? mapName : _mapText.Get("field.caption", mapName, place);
+        }
+
         private string GetDepartureRestriction(MapDeparturePlan plan)
         {
             if (plan.EntryKind == MapEntryKind.OwnerReunion) return _mapText.Get("unavailable.reunion");
@@ -478,6 +486,7 @@ namespace HomelessPetHelper.Game
             _approach.FieldScene.SetLighting(Session.Clock.Current);
             _approach.Bind(opening, _content.ApproachText, encounter.DogArtwork, EnterSiege,
                 HandleBack, SetFieldSuspended);
+            _approach.SetMapName(ApproachMapCaption(outing.SelectedPointId));
             _approach.FieldScene.ShowAnimal(_outingAnimal.Current);
             if (opening.IsComplete && (Session.Activity != null || _activeField?.AllowsOptionalCleanup != true))
             {
@@ -538,6 +547,7 @@ namespace HomelessPetHelper.Game
             _approach.FieldScene.SetLighting(Session.Clock.Current);
             _approach.Bind(_explorationOpening, _content.ApproachText, false, ReturnFieldToMap,
                 HandleBack, SetFieldSuspended, exploring: true);
+            _approach.SetMapName(ApproachMapCaption(_explorationLayout.PointId));
             _approach.gameObject.SetActive(true);
             BindOpeningOverlays(_explorationOpening, ReturnFieldToMap, exploring: true);
         }
