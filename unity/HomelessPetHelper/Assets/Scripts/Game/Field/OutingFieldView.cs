@@ -34,7 +34,7 @@ namespace HomelessPetHelper.Game.Field
         public RectTransform Frame => _frame;
         public Image Animal => _animal;
         public FieldSceneSnapshot Snapshot { get; private set; }
-        private bool _showAnimal;
+        private bool _showAnimal, _roundedGround;
         public void SetPresentationPaused(bool paused)
         { if (_motion != null) _motion.SetScenePaused(paused); }
 
@@ -76,10 +76,10 @@ namespace HomelessPetHelper.Game.Field
             if (layout == null) { Snapshot = null; return; }
             if (background == null || (_petMotion == null && showAnimal && (dog ? _dog : _cat) == null))
                 throw new InvalidOperationException("Missing field scene art.");
-            _background.sprite = background;
-            _background.GetComponent<AspectRatioFitter>().aspectRatio =
-                background.rect.width / background.rect.height;
+            _roundedGround = _background is OutingGroundImage ground && ground.ConfigureTerrain(layout);
+            ConfigureBackground(background);
             ConfigureFrame(layout);
+            AlignSceneArt();
             ConfigureForeground(layout.IllustratedInterior ? artwork : null);
             _animal.sprite = animalOverride != null ? animalOverride : _petMotion == null ? (dog ? _dog : _cat) : null;
             _animal.preserveAspect = true;
@@ -98,9 +98,22 @@ namespace HomelessPetHelper.Game.Field
             _animal.rectTransform.localScale = Vector3.one;
             _animal.rectTransform.anchoredPosition = Vector2.zero;
             _animal.rectTransform.offsetMin = _animal.rectTransform.offsetMax = Vector2.zero;
-            _terrain.Configure(layout, props);
+            _terrain.Configure(layout, props, _roundedGround);
             if (snapshot != null) Show(snapshot);
             else if (opening != null) Refresh(opening);
+        }
+
+        private void ConfigureBackground(Sprite background)
+        {
+            _background.sprite = _roundedGround ? null : background;
+            var fitter = _background.GetComponent<AspectRatioFitter>();
+            fitter.enabled = !_roundedGround;
+            if (_roundedGround)
+            {
+                _background.rectTransform.anchorMin = Vector2.zero;
+                _background.rectTransform.anchorMax = Vector2.one;
+            }
+            else fitter.aspectRatio = background.rect.width / background.rect.height;
         }
 
         private void ConfigureForeground(OutingArtwork artwork)
@@ -115,23 +128,32 @@ namespace HomelessPetHelper.Game.Field
             rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
 
-        private readonly Vector3[] _backgroundCorners = new Vector3[4];
+        private readonly Vector3[] _sceneCorners = new Vector3[4];
 
-        private void OnEnable() => AlignIllustratedFrame();
+        private void OnEnable() => AlignSceneArt();
 
-        private void LateUpdate() => AlignIllustratedFrame();
+        private void LateUpdate() => AlignSceneArt();
 
-        private void AlignIllustratedFrame()
+        private void AlignSceneArt()
         {
-            if (Layout?.IllustratedInterior != true) return;
-            // The cover image can crop differently than the safe area used by the controls.
-            // Project the baked room and the playable floor through the same rectangle.
-            var parent = (RectTransform)_frame.parent;
-            _background.rectTransform.GetWorldCorners(_backgroundCorners);
-            var min = (Vector2)parent.InverseTransformPoint(_backgroundCorners[0]) - parent.rect.min;
-            var max = (Vector2)parent.InverseTransformPoint(_backgroundCorners[2]) - parent.rect.max;
-            if ((_frame.offsetMin - min).sqrMagnitude > .01f) _frame.offsetMin = min;
-            if ((_frame.offsetMax - max).sqrMagnitude > .01f) _frame.offsetMax = max;
+            if (Layout == null) return;
+            // The yard mesh follows the unchanged outdoor play area; the room keeps its authored crop.
+            if (_roundedGround)
+                AlignRect(_background.rectTransform, _frame, OutingGroundImage.GrassMargin / Layout.Height);
+            else if (Layout.IllustratedInterior) AlignRect(_frame, _background.rectTransform);
+        }
+
+        private void AlignRect(RectTransform target, RectTransform reference, float overscan = 0)
+        {
+            var parent = (RectTransform)target.parent;
+            reference.GetWorldCorners(_sceneCorners);
+            var min = (Vector2)parent.InverseTransformPoint(_sceneCorners[0]) - parent.rect.min;
+            var max = (Vector2)parent.InverseTransformPoint(_sceneCorners[2]) - parent.rect.max;
+            float padding = (max.y - min.y + parent.rect.height) * overscan;
+            min.y -= padding;
+            max.y += padding;
+            if ((target.offsetMin - min).sqrMagnitude > .01f) target.offsetMin = min;
+            if ((target.offsetMax - max).sqrMagnitude > .01f) target.offsetMax = max;
         }
 
         private void ConfigureFrame(OutingFieldLayout layout)
@@ -142,7 +164,6 @@ namespace HomelessPetHelper.Game.Field
                 fitter.enabled = false;
                 _frame.anchorMin = Vector2.zero;
                 _frame.anchorMax = Vector2.one;
-                AlignIllustratedFrame();
                 return;
             }
             fitter.enabled = !_fitPlayableArea;

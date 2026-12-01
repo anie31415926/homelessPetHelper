@@ -19,7 +19,8 @@ namespace HomelessPetHelper.Tests.Audio.EditMode
             var cues = content.AudioCatalog.CreateCues();
             Assert.That(cues.Select(cue => cue.Id), Is.EquivalentTo(new[] { GameAudioCues.Tap, GameAudioCues.Open,
                 GameAudioCues.Merge, GameAudioCues.RescueSuccess, GameAudioCues.Reward, GameAudioCues.Notice,
-                "siege.toy-drop", "siege.paper-shot", "siege.paper-impact", "siege.toy-retire", "siege.kennel-ball" }));
+                "siege.toy-drop", "siege.paper-shot", "siege.paper-impact", "siege.toy-retire", "siege.kennel-ball",
+                "siege.fish-hop", "siege.fish-impact" }));
             foreach (var cue in cues)
             {
                 Assert.That(cue.Channel, Is.EqualTo(AudioChannel.Effects));

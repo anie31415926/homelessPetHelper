@@ -130,7 +130,7 @@ namespace HomelessPetHelper.Modules.Siege
 
         internal void ExpireEffects() => EffectPool.Expire(VisualEffects, ElapsedMs);
 
-        internal void EmitEffect(string kind, SiegePoint from, int untilMs, SiegePoint to = default,
+        internal Effect EmitEffect(string kind, SiegePoint from, int untilMs, SiegePoint to = default,
             double radius = 0, int startMs = 0, string visual = null, int unitId = 0)
         {
             if (VisualEffects.Count >= SiegeEffectPool.Capacity)
@@ -149,7 +149,9 @@ namespace HomelessPetHelper.Modules.Siege
             effect.Visual = visual;
             effect.Sequence = ++_effectSequence;
             effect.UnitId = unitId;
+            effect.TowerId = null;
             VisualEffects.Add(effect);
+            return effect;
         }
 
         internal SiegeState Clone()
@@ -231,6 +233,9 @@ namespace HomelessPetHelper.Modules.Siege
             public int CarriedUntilMs { get; internal set; }
             public double CarryFromDistance { get; internal set; }
             public double CarryToDistance { get; internal set; }
+            public const int FishWindupMs = 160;
+            public SiegePoint? FishAttackAim { get; internal set; }
+            public int FishAttackInMs { get; internal set; }
             internal int BraceRearmMs;
             internal bool BurstUsed;
             internal string BurstTowerId;
@@ -263,6 +268,8 @@ namespace HomelessPetHelper.Modules.Siege
                 target.CarriedUntilMs = CarriedUntilMs;
                 target.CarryFromDistance = CarryFromDistance;
                 target.CarryToDistance = CarryToDistance;
+                target.FishAttackAim = FishAttackAim;
+                target.FishAttackInMs = FishAttackInMs;
             }
 
             internal Unit Clone() => (Unit)MemberwiseClone();
@@ -405,6 +412,7 @@ namespace HomelessPetHelper.Modules.Siege
             public string Visual { get; internal set; }
             public int Sequence { get; internal set; }
             public int UnitId { get; internal set; }
+            public string TowerId { get; internal set; }
 
             internal void CopyTo(Effect target)
             {
@@ -417,6 +425,7 @@ namespace HomelessPetHelper.Modules.Siege
                 target.Visual = Visual;
                 target.Sequence = Sequence;
                 target.UnitId = UnitId;
+                target.TowerId = TowerId;
             }
 
             internal Effect Clone() => (Effect)MemberwiseClone();

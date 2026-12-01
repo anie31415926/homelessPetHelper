@@ -39,6 +39,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private SiegeState _state;
         private HashSet<int> _selected = new HashSet<int>();
         private int _lastUnit;
+        private Vector2 _lastUnitTap;
         private string _tower;
         private bool _interactive;
         private bool _sceneMode;
@@ -66,6 +67,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         {
             _terminalTailMs = 0;
             _presentationMotion.Reset();
+            _lastUnit = 0;
             _rescueVisible = false;
             if (_rescueBar != null) _rescueBar.gameObject.SetActive(false);
         }
@@ -95,7 +97,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             _sceneMode = true; _sceneAnimal = animal; _animalWidth = width;
             if (animalOnSeparateFloor)
             {
-                _carryOverlay?.Show(null, null, 1);
+                _carryOverlay?.Show(null, null, 0);
                 return;
             }
             _cat.preserveAspect = true;
@@ -142,6 +144,21 @@ namespace HomelessPetHelper.Modules.Siege.UI
             ? Mathf.Max(Scale, 1.35f / (canvas == null ? 1 : canvas.scaleFactor))
             : _state?.EncounterId == null ? Scale
             : Mathf.Max(Scale, .6f / (canvas == null ? 1 : canvas.scaleFactor));
+
+        // A phone-sized sprite floor, independent of the number of units on the board.
+        private float CombatScale => Mathf.Max(Scale, 2.1f / (canvas == null ? 1 : canvas.scaleFactor));
+        private float TowerRadius => StyledCombat ? 9.5f * CombatScale : 11 * PropScale;
+
+        private float UnitRadius(SiegeUnitDefinition definition)
+        {
+            int size = string.IsNullOrEmpty(definition.UpgradeId) ? 11 : 8;
+            return StyledCombat ? size * CombatScale : size * PropScale * (_catalog.HasDeploymentZone ? 1.4f : 1f);
+        }
+
+        private float UnitPickRadius(SiegeUnitDefinition definition) =>
+            StyledCombat ? Mathf.Max(15 * PropScale, UnitRadius(definition) * 1.24f) : 15 * PropScale;
+
+        private float TowerPickRadius => StyledCombat ? TowerRadius * 1.2f : 14 * PropScale;
 
         public void Show(
             SiegeCatalog catalog,
@@ -205,7 +222,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private void PlaceTowerGuide()
         {
             _towerGuideTarget.localPosition = Local(_towerGuidePoint);
-            _towerGuideTarget.sizeDelta = Vector2.one * (32 * PropScale);
+            _towerGuideTarget.sizeDelta = Vector2.one * (StyledCombat ? TowerRadius * 2.9f : 32 * PropScale);
         }
 
         private void LateUpdate()
@@ -253,7 +270,9 @@ namespace HomelessPetHelper.Modules.Siege.UI
             bool winding = jumping && _state != null && _state.AnimalState.Intent == IntentKind.Sweep
                 && _state.AnimalState.Cast == null && _state.AnimalState.Charge > .5;
             _cat.rectTransform.localScale = winding ? new Vector3(1.05f, .9f, 1) : Vector3.one;
-            _carryOverlay.Show(_catalog, _state?.Units.FirstOrDefault(x => x.IsCarried), PropScale);
+            var carried = _state?.Units.FirstOrDefault(x => x.IsCarried);
+            var definition = carried == null ? null : _catalog.Unit(carried.DefinitionId);
+            _carryOverlay.Show(definition, carried, definition == null ? 0 : UnitRadius(definition));
             RefreshRescueBar();
         }
 
@@ -295,9 +314,10 @@ namespace HomelessPetHelper.Modules.Siege.UI
             if (_sceneMode && _ghostDefinition != null && _ghostLane != null)
             {
                 Vector2 point = Local(_catalog.Lane(_ghostLane).PointAt(0));
-                SiegeTokenArt.Draw(vh, _catalog.Unit(_ghostDefinition).Icon, point,
-                    9 * PropScale, 0, palette: _spritePalette);
-                Ring(vh, point, 15 * PropScale, Scale, _ghostSelected ? Ink : Mint);
+                var definition = _catalog.Unit(_ghostDefinition);
+                SiegeTokenArt.Draw(vh, definition.Icon, point,
+                    StyledCombat ? UnitRadius(definition) : 9 * PropScale, 0, palette: _spritePalette);
+                Ring(vh, point, UnitPickRadius(definition), Scale, _ghostSelected ? Ink : Mint);
             }
             DrawHold(vh);
             DrawCarry(vh);
@@ -549,6 +569,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     AreaOutline(vh, SiegeGeometry.Position(_catalog, tower), d.Range, Scale, Coral);
                 }
                 Color tint = tower.Status == TowerStatus.Destroyed ? new Color32(172, 181, 174, 255) : Coral;
+                float radius = TowerRadius;
                 if (tower.DefinitionId != null && tower.Status != TowerStatus.Destroyed)
                 {
                     float unfold = tower.Status == TowerStatus.Building
@@ -557,8 +578,8 @@ namespace HomelessPetHelper.Modules.Siege.UI
                                 ? _catalog.Rules.FastBuildDurationMs : _catalog.Rules.BuildDurationMs)) : 1;
                     if (StyledCombat)
                         _presentationMotion.DrawTower(vh, _spritePalette, tower, d.Visual, point,
-                            11 * PropScale * unfold, PresentationTime, d.PeriodMs);
-                    else SiegeTokenArt.Tower(vh, d.Visual, point, 11 * PropScale * unfold,
+                            radius * unfold, PresentationTime, d.PeriodMs, ProjectionScale);
+                    else SiegeTokenArt.Tower(vh, d.Visual, point, radius * unfold,
                         tower.WindingUp, _spritePalette);
                 }
                 else Quad(vh, point, new Vector2(16, 18) * Scale, tint);
@@ -571,7 +592,9 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     Ring(vh, point, 13 * Scale, Scale, Ink);
                 if (tower.Status == TowerStatus.Destroyed)
                     continue;
-                Bar(vh, point + Vector2.up * 18 * PropScale, (float)(tower.Hp / d.Hp), Coral);
+                if (!StyledCombat || tower.Hp < d.Hp || tower.Id == _tower)
+                    Bar(vh, point + Vector2.up * (StyledCombat ? radius * 1.42f + 2 * PropScale : 18 * PropScale),
+                        (float)(tower.Hp / d.Hp), Coral);
                 if (_state.AnimalState.RepairTowerId == tower.Id)
                     Ring(vh, point, 15 * Scale, 3 * Scale, Mint);
             }
@@ -583,15 +606,22 @@ namespace HomelessPetHelper.Modules.Siege.UI
             Vector2 point = Local(SiegeEntitiesPosition(unit));
             bool basic = !string.IsNullOrEmpty(d.UpgradeId);
             Color tint = basic ? Mint : new Color32(71, 112, 183, 255);
-            float radius = (basic ? 8 : 11) * PropScale * (_catalog.HasDeploymentZone ? 1.4f : 1f);
-            if (_selected.Contains(unit.Id))
+            float radius = UnitRadius(d);
+            Vector2 durability = point + Vector2.up * (radius * (StyledCombat ? 1.2f : 1f) + 5 * PropScale);
+            float fill = (float)(unit.Hp / d.Hp);
+            bool selected = _selected.Contains(unit.Id);
+            bool showDurability = !StyledCombat || selected || fill < 1;
+            bool drawBarBehindAttack = StyledCombat && unit.DefinitionId == "fish";
+            if (showDurability && drawBarBehindAttack) Bar(vh, durability, fill, tint);
+            if (selected)
                 Ring(vh, point, radius + 4 * Scale, 2 * Scale, Ink);
             if (unit.Shield > 0)
                 Ring(vh, point, radius + 2 * Scale, Scale, new Color32(130, 182, 224, 255));
             if (_state.EncounterId != null)
             {
                 if (StyledCombat)
-                    _presentationMotion.DrawUnit(vh, _spritePalette, unit, d.Icon, point, radius, PresentationTime);
+                    _presentationMotion.DrawUnit(vh, _spritePalette, unit, d.Icon, point, radius,
+                        PresentationTime, ProjectionScale, TowerRadius);
                 else
                 {
                     float phase = (float)(unit.Distance / 8 + unit.Id * .7);
@@ -624,7 +654,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 Circle(vh, point, radius, tint);
                 Circle(vh, point, radius * .35f, Color.white);
             }
-            Bar(vh, point + Vector2.up * (radius + 5 * PropScale), (float)(unit.Hp / d.Hp), tint);
+            if (showDurability && !drawBarBehindAttack) Bar(vh, durability, fill, tint);
         }
 
         private SiegePoint SiegeEntitiesPosition(Unit unit) => SiegeGeometry.Position(_catalog, unit);
@@ -635,7 +665,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             {
                 if (StyledCombat && _presentationMotion.DrawEffect(vh, _spritePalette, effect,
                     Local(effect.From), Local(effect.To), ProjectionScale * (float)effect.Radius,
-                    11 * PropScale, PresentationTime)) continue;
+                    TowerRadius, PresentationTime)) continue;
                 float duration = Mathf.Max(1, effect.UntilMs - effect.StartMs);
                 float t = Mathf.Clamp01((_state.ElapsedMs - effect.StartMs) / duration);
                 if (effect.Kind == "mergePart")
@@ -742,32 +772,75 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 return;
             }
             if (_sceneMode && _interactive && _ghostDefinition != null && _ghostLane != null &&
-                Vector2.Distance(Local(_catalog.Lane(_ghostLane).PointAt(0)), local) <= 17 * PropScale)
+                Vector2.Distance(Local(_catalog.Lane(_ghostLane).PointAt(0)), local) <=
+                    Mathf.Max(17 * PropScale, UnitPickRadius(_catalog.Unit(_ghostDefinition))))
             { UnitClicked?.Invoke(SiegeOrder.NewUnit); return; }
             if (_showRoutes && _interactive)
             {
                 string lane = PickLane(eventData.position, eventData.pressEventCamera);
                 if (lane != null) { LaneClicked?.Invoke(lane); return; }
             }
-            var units = _state
-                .Units.Where(x => !x.IsCarried
-                    && Vector2.Distance(Local(SiegeEntitiesPosition(x)), local) <= 15 * PropScale)
+            var tower = PickTower(local, out float towerDistance);
+            var units = _state.Units.Where(x => !x.IsCarried &&
+                    Vector2.Distance(Local(SiegeEntitiesPosition(x)), local) <=
+                        UnitPickRadius(_catalog.Unit(x.DefinitionId)))
                 .OrderBy(x => x.Id)
                 .ToArray();
             if (units.Length > 0 && _interactive)
             {
-                int index = Array.FindIndex(units, x => x.Id == _lastUnit);
-                _lastUnit = units[(index + 1) % units.Length].Id;
-                UnitClicked?.Invoke(_lastUnit);
-                return;
+                int unit = StyledCombat ? PickRealtimeUnit(units, local, towerDistance) : CycleUnit(units);
+                if (unit != 0)
+                {
+                    _lastUnit = unit;
+                    _lastUnitTap = local;
+                    UnitClicked?.Invoke(_lastUnit);
+                    return;
+                }
             }
-            var tower = _state.Towers.FirstOrDefault(x =>
-                x.Status != TowerStatus.Destroyed &&
-                Vector2.Distance(Local(SiegeGeometry.Position(_catalog, x)), local) <= 14 * PropScale
-            );
+            _lastUnit = 0;
             if (tower != null)
                 TowerClicked?.Invoke(tower.Id);
             else if (_sceneMode) EmptyClicked?.Invoke();
+        }
+
+        private Tower PickTower(Vector2 local, out float distance)
+        {
+            Tower nearest = null;
+            distance = float.PositiveInfinity;
+            foreach (var tower in _state.Towers)
+            {
+                if (tower.Status == TowerStatus.Destroyed) continue;
+                float candidate = Vector2.Distance(Local(SiegeGeometry.Position(_catalog, tower)), local);
+                if (candidate > TowerPickRadius || candidate >= distance) continue;
+                distance = candidate;
+                if (!StyledCombat) return tower;
+                nearest = tower;
+            }
+            return nearest;
+        }
+
+        private int CycleUnit(Unit[] units)
+        {
+            int index = Array.FindIndex(units, x => x.Id == _lastUnit);
+            return units[(index + 1) % units.Length].Id;
+        }
+
+        private int PickRealtimeUnit(Unit[] candidates, Vector2 local, float towerDistance)
+        {
+            int closest = 0;
+            float distance = float.PositiveInfinity;
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                float candidate = Vector2.Distance(Local(SiegeEntitiesPosition(candidates[i])), local);
+                if (candidate >= distance) continue;
+                distance = candidate;
+                closest = i;
+            }
+            if (distance > towerDistance) return 0;
+            int previous = Array.FindIndex(candidates, x => x.Id == _lastUnit);
+            if (previous < 0 || Vector2.Distance(_lastUnitTap, local) > 4 * CombatScale)
+                return candidates[closest].Id;
+            return candidates[(previous + 1) % candidates.Length].Id;
         }
 
         private void Bar(VertexHelper vh, Vector2 p, float fill, Color tint)

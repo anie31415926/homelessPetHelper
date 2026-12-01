@@ -17,7 +17,7 @@ namespace HomelessPetHelper.Game.Field
         [SerializeField] private MotionScope _motion;
         public override Texture mainTexture => _spritePalette == null ? base.mainTexture : _spritePalette.Texture;
         private SceneSpritePalette _defaultPalette;
-        private bool _paletteCaptured;
+        private bool _paletteCaptured, _roundedGround;
         private OutingFieldLayout _layout;
         private FieldSceneSnapshot _snapshot;
         private struct Effect
@@ -40,12 +40,13 @@ namespace HomelessPetHelper.Game.Field
             _lastTime = -1;
         }
 
-        public void Configure(OutingFieldLayout layout, SceneSpritePalette props = null)
+        public void Configure(OutingFieldLayout layout, SceneSpritePalette props = null, bool roundedGround = false)
         {
             if (!_paletteCaptured) { _defaultPalette = _spritePalette; _paletteCaptured = true; }
             _spritePalette = props != null ? props : _defaultPalette;
             SetMaterialDirty();
             _layout = layout;
+            _roundedGround = roundedGround;
             _snapshot = null;
             System.Array.Clear(_effects, 0, _effects.Length);
             _nextFrame = 0;
@@ -165,9 +166,10 @@ namespace HomelessPetHelper.Game.Field
             {
                 var point = Local(_layout.CellPoint(cell));
                 char terrain = template.Terrain(cell);
-                if (terrain == '#') Hedge(vh, point, size, scale, cell);
+                if (terrain == '#' && !_roundedGround) Hedge(vh, point, size, scale, cell);
                 else if (terrain == '~') Quad(vh, point, size, _water);
-                else if (cell % 2 == 0) Quad(vh, point, size * new Vector2(.24f, .18f), _stone);
+                else if (!_roundedGround && cell % 2 == 0)
+                    Quad(vh, point, size * new Vector2(.24f, .18f), _stone);
                 if (_snapshot.Bridge == cell)
                     for (int plank = -2; plank <= 2; plank++)
                         Quad(vh, point + Vector2.up * plank * size.y / 5, new Vector2(size.x * .94f, size.y /
@@ -215,9 +217,10 @@ namespace HomelessPetHelper.Game.Field
                 char terrain = template.Terrain(cell);
                 if (!_layout.IllustratedInterior)
                 {
-                    if (terrain == '#') DrawHedgeSprites(mesh, point, size, cell);
+                    if (terrain == '#' && !_roundedGround) DrawHedgeSprites(mesh, point, size, cell);
                     else if (terrain == '~') DrawSprite(mesh, "water", point, size, Ambient(MotionCue.Water, cell));
-                    else if (cell % 2 == 0) DrawSprite(mesh, "stones", point, size * .22f);
+                    else if (!_roundedGround && cell % 2 == 0) DrawSprite(mesh, "stones", point, size * .22f);
+                    else if (_roundedGround) DrawYardDressing(mesh, cell, point, size);
                 }
                 if (_snapshot.Bridge == cell) DrawSprite(mesh, "bridge", point, size * .96f, Placement(cell));
                 if (_snapshot.Boxes.Contains(cell)) DrawSprite(mesh, "box", point, size * 1.02f, Placement(cell));
@@ -234,6 +237,15 @@ namespace HomelessPetHelper.Game.Field
                     size * emphasis, pose);
             }
             DrawEffects(mesh, size);
+        }
+
+        private void DrawYardDressing(VertexHelper mesh, int cell, Vector2 point, Vector2 size)
+        {
+            int column = cell % _snapshot.Template.Columns;
+            bool outside = column == 0 || column == _snapshot.Template.Columns - 1;
+            if (outside && cell % 3 == 0) DrawSprite(mesh, "hedge", point, size * .89f);
+            else if (!outside && cell % 2 == 0 && _snapshot.Template.Terrain(cell) == '.')
+                DrawSprite(mesh, "stones", point + Vector2.Scale(size, new Vector2(.21f, .16f)), size * .26f);
         }
 
         private void DrawHedgeSprites(VertexHelper mesh, Vector2 center, Vector2 size, int cell)

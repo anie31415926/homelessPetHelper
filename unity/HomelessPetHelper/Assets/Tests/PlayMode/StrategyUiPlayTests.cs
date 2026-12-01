@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using HomelessPetHelper.Framework.UI;
 using HomelessPetHelper.Game;
 using HomelessPetHelper.Game.Approach;
 using HomelessPetHelper.Game.Field;
@@ -31,6 +32,7 @@ namespace HomelessPetHelper.Tests.PlayMode
         private readonly List<Object> _temporary = new List<Object>();
         private string _point = "parking";
         private int _seed;
+        private bool _introductoryYard;
         [SetUp] public void SetUp()
         {
             _play = new MemorySaveStorage();
@@ -55,7 +57,15 @@ namespace HomelessPetHelper.Tests.PlayMode
             var content = (GameContent)preview.GetMethod("CreateContent").Invoke(null,
                 new object[] { binding.objectReferenceValue, _point });
             _temporary.Add(content);
-            _temporary.Add(new SerializedObject(content).FindProperty("_mapConfig").objectReferenceValue);
+            var serialized = new SerializedObject(content);
+            _temporary.Add(serialized.FindProperty("_mapConfig").objectReferenceValue);
+            if (_introductoryYard)
+            {
+                const string path = "Assets/Settings/Game/YardFieldConfig.json";
+                serialized.FindProperty("_fieldConfigs").GetArrayElementAtIndex(0).objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
             binding.objectReferenceValue = content; binding.serializedObject.ApplyModifiedPropertiesWithoutUndo();
         }
         private IEnumerator Open()
@@ -64,6 +74,73 @@ namespace HomelessPetHelper.Tests.PlayMode
             MainApproachDriver.Click(Object.FindObjectOfType<StationPanelView>(), "Restart");
             MainApproachDriver.Click(Object.FindObjectOfType<CityMapView>(), "Primary");
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator YardGroundMatchesPlayableFrameAcrossOpeningAndBattle()
+        {
+            _point = "yard";
+            foreach (bool intro in new[] { true, false })
+            {
+                _introductoryYard = intro;
+                _seed = intro ? 1 : 0;
+                yield return Open();
+                var opening = Object.FindObjectOfType<ApproachPanelView>();
+                string variant = intro ? "intro" : "formal";
+                Assert.That(opening.FieldScene.Layout.Introductory, Is.EqualTo(intro));
+                yield return Capture(opening, "yard-" + variant + "-opening",
+                    () => AssertAlignedGround(opening.FieldScene));
+                MainApproachDriver.Solve(opening);
+                var snapshot = opening.FieldScene.Snapshot;
+                MainApproachDriver.Click(opening, "Continue"); yield return null;
+                var siege = Object.FindObjectOfType<SiegeTrialView>();
+                var field = siege.GetComponent<OutingFieldView>();
+                Assert.That(field.Snapshot.Bridge, Is.EqualTo(snapshot.Bridge));
+                Assert.That(field.Snapshot.Boxes, Is.EqualTo(snapshot.Boxes));
+                yield return StageYardBattle(siege);
+                yield return Capture(siege, "yard-" + variant + "-battle", () => AssertAlignedGround(field));
+            }
+        }
+
+        private IEnumerator StageYardBattle(SiegeTrialView siege)
+        {
+            var root = Object.FindObjectOfType<MainGameRoot>();
+            var overlay = root.Presenter.Overlays;
+            overlay.Guide?.Cancel();
+            overlay.CloseObjectives();
+            var camera = PortraitInput(siege.GetComponent<Canvas>(), out var target);
+            _temporary.Add(camera.gameObject); _temporary.Add(target);
+            for (int i = 0; i < 8; i++)
+            {
+                yield return null;
+                if (siege.GetComponentInChildren<GuideMaskGraphic>() is { WaitsForAcknowledgement: true })
+                    overlay.Back();
+            }
+            Canvas.ForceUpdateCanvases();
+            var card = siege.Scene.GetComponentsInChildren<SiegeChoiceCell>().First();
+            var battle = ((SiegeRescueActivity)root.Presenter.Session.Activity).Battle;
+            var pointer = Pointer(card); card.OnBeginDrag(pointer);
+            pointer.position = ScreenPoint(siege.Scene.Field, battle.Catalog.Lanes[0].PointAt(0), battle.Catalog);
+            card.OnDrag(pointer); card.OnEndDrag(pointer);
+            Assert.That(battle.Snapshot.Units.Count, Is.EqualTo(1));
+        }
+
+        private static void AssertAlignedGround(OutingFieldView field)
+        {
+            var image = (OutingGroundImage)new SerializedObject(field).FindProperty("_background").objectReferenceValue;
+            Assert.That(image.sprite, Is.Null, "The ground draws geometry rather than a terrain image.");
+            Assert.That(image.canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(100));
+            Assert.That(image.raycastTarget, Is.False);
+            var frame = new Vector3[4]; var artwork = new Vector3[4];
+            field.Frame.GetWorldCorners(frame); image.rectTransform.GetWorldCorners(artwork);
+            float margin = OutingGroundImage.GrassMargin;
+            float inset = margin / (field.Layout.Height + 2 * margin);
+            var padding = (artwork[1] - artwork[0]) * inset;
+            for (int i = 0; i < frame.Length; i++)
+            {
+                var imagePoint = artwork[i] + (i == 0 || i == 3 ? padding : -padding);
+                Assert.That(Vector3.Distance(frame[i], imagePoint), Is.LessThan(.05f));
+            }
         }
 
         [UnityTest]
@@ -208,7 +285,7 @@ namespace HomelessPetHelper.Tests.PlayMode
             canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 10;
             return camera;
         }
-        private static IEnumerator Capture(Component owner, string name)
+        private static IEnumerator Capture(Component owner, string name, Action checkProjection = null)
         {
             var canvas = owner.GetComponent<Canvas>();
             var oldMode = canvas.renderMode; var oldCamera = canvas.worldCamera;
@@ -220,6 +297,7 @@ namespace HomelessPetHelper.Tests.PlayMode
             {
                 var target = new RenderTexture(size.x, size.y, 24); camera.targetTexture = target;
                 yield return null; yield return null; Canvas.ForceUpdateCanvases();
+                checkProjection?.Invoke();
                 camera.Render(); var previous = RenderTexture.active; RenderTexture.active = target;
                 var image = new Texture2D(size.x, size.y, TextureFormat.RGB24, false);
                 image.ReadPixels(new Rect(0, 0, size.x, size.y), 0, 0); image.Apply(); RenderTexture.active = previous;

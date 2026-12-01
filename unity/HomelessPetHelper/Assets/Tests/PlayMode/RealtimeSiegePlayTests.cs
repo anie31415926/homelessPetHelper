@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using HomelessPetHelper.Framework.UI;
 using HomelessPetHelper.Game;
 using HomelessPetHelper.Game.Approach;
 using HomelessPetHelper.Modules.Outing.UI;
@@ -194,7 +195,194 @@ namespace HomelessPetHelper.Tests.PlayMode
             LogAssert.NoUnexpectedReceived();
         }
 
-        private static void SaveBattleFrame(Camera camera, RenderTexture target, string name)
+        [UnityTest]
+        public IEnumerator FishHeadbuttShowsThreeActualHitsWithMatchedCues()
+        {
+            yield return SceneManager.LoadSceneAsync("Main");
+            yield return null;
+            MainApproachDriver.Click(Object.FindObjectOfType<StationPanelView>(), "Restart");
+            var map = Object.FindObjectOfType<CityMapView>();
+            MainApproachDriver.Click(map, "Yard");
+            MainApproachDriver.Click(map, "Primary");
+            MainApproachDriver.Complete();
+            yield return null;
+            while (MainApproachDriver.AcknowledgeEnemyIntroduction()) yield return null;
+
+            var siege = Object.FindObjectOfType<SiegeTrialView>();
+            var scene = siege.Scene;
+            scene.enabled = false;
+            var data = JsonUtility.FromJson<SiegeCatalogData>(AssetDatabase.LoadAssetAtPath<TextAsset>(
+                "Assets/Settings/Siege/SiegeTrialData.json").text);
+            var cat = data.encounters.Single(item => item.id == "cat");
+            cat.initialTowerIds = new[] { "paper" };
+            data.rules.defenderResourcePeriodMs = 60000;
+            var paper = data.towerTypes.Single(item => item.id == "paper");
+            paper.damage = .01;
+            paper.hp = 6;
+            var battle = new SiegeSession(new SiegeCatalog(data), 1, "calm", "fish-headbutt-test", "cat");
+            battle.EnableRealtime();
+            var state = new SiegeState();
+            var cues = new List<string>();
+            var hitTimes = new List<int>();
+            scene.SetPresentationAudio(cues.Add);
+            void Refresh(bool interactive = false)
+            {
+                battle.CopyPresentationTo(state);
+                scene.Field.Show(battle.Catalog, state, Array.Empty<int>(), null, interactive);
+                Canvas.ForceUpdateCanvases();
+            }
+
+            var canvas = siege.GetComponent<Canvas>();
+            var oldMode = canvas.renderMode;
+            var oldCamera = canvas.worldCamera;
+            var camera = StrategyUiPlayTests.PortraitInput(canvas, out var target);
+            try
+            {
+                yield return null;
+                Refresh();
+                var card = state.Hand.FirstOrDefault(item => item.DefinitionId == "fish");
+                Assert.That(card, Is.Not.Null);
+                Assert.That(battle.TryOrder(new SiegeOrder
+                {
+                    SessionId = state.SessionId, Turn = state.Turn, DeployCardId = card.Id,
+                    DeployPoint = battle.Catalog.Lanes[1].PointAt(50)
+                }, true, out var reason, out _), Is.True, reason);
+                battle.Advance(350);
+                Refresh();
+                Assert.That(state.Units.Single().LaneId, Is.EqualTo("mid"));
+                var original = state.Towers.Single(tower => tower.LaneId == "mid");
+                var towerPosition = SiegeGeometry.Position(battle.Catalog, original);
+                const string evidence = "FishStrikeEvidence";
+                foreach (var size in new[] { new Vector2Int(320, 568), new Vector2Int(390, 844) })
+                {
+                    camera.targetTexture = null;
+                    target.Release();
+                    Object.Destroy(target);
+                    target = new RenderTexture(size.x, size.y, 24);
+                    camera.targetTexture = target;
+                    yield return null;
+                    Refresh(true);
+                    camera.Render();
+                    float fishPixels = SpritePixels(scene.Field, camera, "fish");
+                    float towerPixels = SpritePixels(scene.Field, camera, "paper");
+                    TestContext.WriteLine(size + ": fish=" + fishPixels + " px, paper tower=" + towerPixels + " px");
+                    Assert.That(fishPixels, Is.InRange(36, 50));
+                    Assert.That(towerPixels, Is.InRange(42, 55));
+                    var rect = scene.Field.rectTransform;
+                    var fish = state.Units.Single();
+                    var normalized = scene.Field.UnitNormalized(fish.Id);
+                    Vector2 center = new Vector2(Mathf.Lerp(rect.rect.xMin, rect.rect.xMax, normalized.x),
+                        Mathf.Lerp(rect.rect.yMin, rect.rect.yMax, normalized.y));
+                    Vector2 screen = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(center));
+                    int clicked = 0;
+                    void ObserveUnit(int id) => clicked = id;
+                    scene.Field.UnitClicked += ObserveUnit;
+                    scene.Field.OnPointerClick(new PointerEventData(EventSystem.current)
+                    {
+                        position = screen + Vector2.left * (fishPixels / 2 - 1),
+                        pointerPressRaycast = new RaycastResult
+                        { module = scene.GetComponentInParent<GraphicRaycaster>() }
+                    });
+                    scene.Field.UnitClicked -= ObserveUnit;
+                    Assert.That(clicked, Is.EqualTo(fish.Id), "The sprite edge must respond to a tap.");
+                    SaveBattleFrame(camera, target, "size-" + size.x, evidence);
+                }
+                int lastHit = 0;
+                int frame = 0;
+                bool sawWindup = false;
+                for (int i = 0; i < 180 && hitTimes.Count < 3; i++)
+                {
+                    battle.Advance(50);
+                    Refresh();
+                    Assert.That(state.Units, Has.Count.EqualTo(1));
+                    var fish = state.Units[0];
+                    if (frame < 12 && (frame != 0 || fish.FishAttackAim.HasValue))
+                        SaveBattleFrame(camera, target, "loop-" + (++frame).ToString("00"), evidence);
+                    if (fish.FishAttackAim.HasValue && !sawWindup)
+                    {
+                        sawWindup = true;
+                        Assert.That(fish.FishAttackAim.Value, Is.EqualTo(towerPosition));
+                        SaveBattleFrame(camera, target, "01-load", evidence);
+                        battle.SetPaused(true);
+                        Refresh();
+                        var before = scene.Field.canvasRenderer.GetMesh().vertices;
+                        int cueCount = cues.Count;
+                        int elapsed = state.ElapsedMs;
+                        battle.Advance(200);
+                        Refresh();
+                        Assert.That(state.ElapsedMs, Is.EqualTo(elapsed));
+                        Assert.That(scene.Field.canvasRenderer.GetMesh().vertices, Is.EqualTo(before));
+                        Assert.That(cues.Count, Is.EqualTo(cueCount));
+                        battle.SetPaused(false);
+                    }
+                    if (hitTimes.Count == 0 && fish.FishAttackAim.HasValue && fish.FishAttackInMs == 50)
+                        SaveBattleFrame(camera, target, "02-leap", evidence);
+                    var effect = state.Effects.LastOrDefault(item => item.TowerId != null);
+                    if (effect == null || effect.Sequence == lastHit) continue;
+                    lastHit = effect.Sequence;
+                    hitTimes.Add(effect.StartMs);
+                    Assert.That(sawWindup, Is.True, "Fish should visibly prepare its first hit.");
+                    Assert.That(effect.StartMs, Is.EqualTo(state.ElapsedMs));
+                    Assert.That(effect.UnitId, Is.EqualTo(fish.Id));
+                    Assert.That(effect.TowerId, Is.EqualTo(original.Id));
+                    Assert.That(effect.To, Is.EqualTo(towerPosition));
+                    Assert.That(original.Hp, Is.EqualTo(6 - 2 * hitTimes.Count));
+                    Assert.That(cues.Count(cue => cue == "siege.fish-impact"), Is.EqualTo(hitTimes.Count));
+                    Refresh();
+                    Assert.That(cues.Count(cue => cue == "siege.fish-impact"), Is.EqualTo(hitTimes.Count));
+                    SaveBattleFrame(camera, target, "03-contact-" + hitTimes.Count, evidence);
+                }
+                Assert.That(hitTimes, Has.Count.EqualTo(3));
+                Assert.That(hitTimes[1] - hitTimes[0], Is.EqualTo(1000));
+                Assert.That(hitTimes[2] - hitTimes[1], Is.EqualTo(1000));
+                Assert.That(cues.Count(cue => cue == "siege.fish-hop"), Is.EqualTo(3));
+                Assert.That(original.Status, Is.EqualTo(SiegeState.TowerStatus.Destroyed));
+                int cueTotal = cues.Count;
+                scene.Bind(battle, AssetDatabase.LoadAssetAtPath<TextAsset>(
+                    "Assets/Settings/Siege/SiegeTrialText.json"), () => { }, () => { }, battle.SetPaused);
+                Refresh();
+                Assert.That(cues.Count, Is.EqualTo(cueTotal), "Rebinding must not replay old impacts.");
+            }
+            finally
+            {
+                canvas.renderMode = oldMode;
+                canvas.worldCamera = oldCamera;
+                camera.targetTexture = null;
+                target.Release();
+                Object.Destroy(target);
+                Object.Destroy(camera.gameObject);
+            }
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private static float SpritePixels(SiegeBattlefield field, Camera camera, string icon)
+        {
+            var palette = (SceneSpritePalette)new SerializedObject(field).FindProperty("_spritePalette")
+                .objectReferenceValue;
+            Assert.That(palette.TryGet(icon, out var sprite), Is.True);
+            var mesh = field.canvasRenderer.GetMesh();
+            var uv = mesh.uv;
+            var vertices = mesh.vertices;
+            var source = sprite.textureRect;
+            var corner = new Vector2(source.xMin / sprite.texture.width, source.yMin / sprite.texture.height);
+            var opposite = new Vector2(source.xMax / sprite.texture.width, source.yMax / sprite.texture.height);
+            for (int i = 0; i + 3 < uv.Length; i++)
+            {
+                if (uv[i] != corner || uv[i + 2] != opposite) continue;
+                Vector2 a = RectTransformUtility.WorldToScreenPoint(camera,
+                    field.transform.TransformPoint(vertices[i]));
+                Vector2 b = RectTransformUtility.WorldToScreenPoint(camera,
+                    field.transform.TransformPoint(vertices[i + 1]));
+                Vector2 c = RectTransformUtility.WorldToScreenPoint(camera,
+                    field.transform.TransformPoint(vertices[i + 2]));
+                return Mathf.Max(Vector2.Distance(a, b), Vector2.Distance(b, c));
+            }
+            Assert.Fail("No rendered quad for " + icon);
+            return 0;
+        }
+
+        private static void SaveBattleFrame(Camera camera, RenderTexture target, string name,
+            string directory = "YardCombatEvidence")
         {
             camera.Render();
             var previous = RenderTexture.active;
@@ -204,8 +392,8 @@ namespace HomelessPetHelper.Tests.PlayMode
             {
                 image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
                 image.Apply();
-                Directory.CreateDirectory("YardCombatEvidence");
-                File.WriteAllBytes("YardCombatEvidence/" + name + ".png", image.EncodeToPNG());
+                Directory.CreateDirectory(directory);
+                File.WriteAllBytes(Path.Combine(directory, name + ".png"), image.EncodeToPNG());
             }
             finally { RenderTexture.active = previous; Object.Destroy(image); }
         }

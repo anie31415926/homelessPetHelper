@@ -90,3 +90,17 @@ MonoBehaviour:
     _maxVoices: 1
     _minIntervalSeconds: 0.18
     _loop: 0
+  - _id: siege.fish-hop
+    _channel: 2
+    _clip: {fileID: 8300000, guid: 29266663612446cd8cbd57fdfc2dd1e1, type: 3}
+    _gain: 0.50
+    _maxVoices: 1
+    _minIntervalSeconds: 0.11
+    _loop: 0
+  - _id: siege.fish-impact
+    _channel: 2
+    _clip: {fileID: 8300000, guid: 8d2fcb641045471eaeab9ee6cf4d333b, type: 3}
+    _gain: 0.76
+    _maxVoices: 1
+    _minIntervalSeconds: 0.12
+    _loop: 0

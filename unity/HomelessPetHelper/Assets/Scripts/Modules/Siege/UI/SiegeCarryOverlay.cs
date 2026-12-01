@@ -24,12 +24,11 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private float _radius;
         public Vector2 MouthPoint => Vector2.up * rectTransform.rect.height * (6f / 78);
 
-        internal void Show(SiegeCatalog catalog, SiegeState.Unit unit, float propScale)
+        internal void Show(SiegeUnitDefinition definition, SiegeState.Unit unit, float radius)
         {
             _unit = unit;
-            _definition = unit == null ? null : catalog.Unit(unit.DefinitionId);
-            _radius = _definition == null ? 0
-                : (string.IsNullOrEmpty(_definition.UpgradeId) ? 11 : 8) * propScale;
+            _definition = definition;
+            _radius = radius;
             SetVerticesDirty();
         }
 

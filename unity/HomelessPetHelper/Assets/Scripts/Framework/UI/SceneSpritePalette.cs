@@ -36,12 +36,13 @@ namespace HomelessPetHelper.Framework.UI
         private void OnValidate() => _lookup = null;
 
         public bool TryDraw(VertexHelper mesh, string id, Vector2 center, Vector2 bounds,
-            float angle = 0, Color? tint = null)
+            float angle = 0, Color? tint = null, Vector2? stretch = null)
         {
             if (!TryGet(id, out var sprite)) return false;
             var source = sprite.textureRect;
             float scale = Mathf.Min(bounds.x / source.width, bounds.y / source.height);
             Vector2 half = source.size * (scale / 2);
+            if (stretch.HasValue) half = Vector2.Scale(half, stretch.Value);
             var uv = new Rect(source.x / _texture.width, source.y / _texture.height,
                 source.width / _texture.width, source.height / _texture.height);
             int start = mesh.currentVertCount;

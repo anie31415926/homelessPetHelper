@@ -17,7 +17,9 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private static readonly Color Cardboard = new Color32(155, 99, 66, 255);
         private static readonly Color Dust = new Color32(252, 222, 164, 255);
         private static readonly Color Brush = new Color32(183, 92, 70, 255);
+        private static readonly Color FishWave = new Color32(255, 250, 219, 255);
         private readonly Dictionary<int, Track> _tracks = new Dictionary<int, Track>(96);
+        private readonly Dictionary<string, Effect> _fishHits = new Dictionary<string, Effect>(24);
         private readonly List<int> _stale = new List<int>(96);
         private string _session;
         private int _sample;
@@ -28,7 +30,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private struct Track
         {
             public SiegePoint Point;
-            public int Seen, MovedAt;
+            public int Seen, MovedAt, FishHopAt;
             public float Phase, Facing;
             public Effect Deploy, Strike, Hit;
         }
@@ -38,6 +40,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             _session = null;
             _sample = _startAudioThrough = _impactAudioThrough = _retireAudioThrough = 0;
             _tracks.Clear();
+            _fishHits.Clear();
         }
 
         public void Observe(SiegeCatalog catalog, SiegeState state, int audioNow, Action<string> play)
@@ -50,8 +53,9 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 _startAudioThrough = _impactAudioThrough = _retireAudioThrough = state.LatestEffectSequence;
             }
             _sample++;
+            _fishHits.Clear();
             for (int i = 0; i < state.Units.Count; i++)
-                TrackUnit(catalog, state.Units[i], state.ElapsedMs);
+                TrackUnit(catalog, state.Units[i], state.ElapsedMs, initial || state.Paused ? null : play);
             for (int i = 0; i < state.Effects.Count; i++)
             {
                 var effect = state.Effects[i];
@@ -65,7 +69,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             for (int i = 0; i < _stale.Count; i++) _tracks.Remove(_stale[i]);
         }
 
-        private void TrackUnit(SiegeCatalog catalog, Unit unit, int now)
+        private void TrackUnit(SiegeCatalog catalog, Unit unit, int now, Action<string> play)
         {
             var point = SiegeGeometry.Position(catalog, unit);
             if (!_tracks.TryGetValue(unit.Id, out var track))
@@ -80,6 +84,12 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     track.MovedAt = now;
                 }
             }
+            if (unit.FishAttackAim.HasValue && !unit.IsCarried && unit.HeldUntilMs <= now
+                && unit.FishAttackInMs <= 100 && now >= track.FishHopAt)
+            {
+                track.FishHopAt = now + 180;
+                play?.Invoke("siege.fish-hop");
+            }
             track.Point = point;
             track.Seen = _sample;
             // Effect instances belong to a reusable snapshot, so only use this sample's references.
@@ -89,6 +99,8 @@ namespace HomelessPetHelper.Modules.Siege.UI
 
         private void TrackEffect(Effect effect)
         {
+            if (effect.Kind == EffectKind.UnitShot && effect.TowerId != null)
+                _fishHits[effect.TowerId] = effect;
             if (effect.UnitId == 0 || !_tracks.TryGetValue(effect.UnitId, out var track)) return;
             switch (effect.Kind)
             {
@@ -111,6 +123,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     case EffectKind.Deploy: play("siege.toy-drop"); break;
                     case EffectKind.TowerShot when paper: play("siege.paper-shot"); break;
                     case EffectKind.TowerShot when effect.Visual == "kennel": play("siege.kennel-ball"); break;
+                    case EffectKind.UnitShot when effect.TowerId != null: play("siege.fish-impact"); break;
                     case EffectKind.TowerLost: play("siege.toy-retire"); break;
                     case "merge": play("game.merge"); break;
                 }
@@ -129,10 +142,16 @@ namespace HomelessPetHelper.Modules.Siege.UI
         }
 
         public void DrawUnit(VertexHelper mesh, SceneSpritePalette palette, Unit unit, string visual,
-            Vector2 center, float size, int now)
+            Vector2 center, float size, int now, Vector2 projection, float towerSize)
         {
             if (!_tracks.TryGetValue(unit.Id, out var track)) return;
             size *= 1.12f;
+            if (visual == "fish" && unit.HeldUntilMs <= now &&
+                (track.Strike?.TowerId != null || unit.FishAttackAim.HasValue))
+            {
+                DrawFishAttack(mesh, palette, unit, center, size, now, projection, towerSize, track);
+                return;
+            }
             bool moving = now - track.MovedAt < MoveGraceMs && unit.HeldUntilMs <= now;
             float phase = track.Phase + unit.Id * .7f;
             float wave = moving ? Mathf.Sin(phase) : 0;
@@ -177,7 +196,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         }
 
         public void DrawTower(VertexHelper mesh, SceneSpritePalette palette, Tower tower, string visual,
-            Vector2 point, float size, int now, int period)
+            Vector2 point, float size, int now, int period, Vector2 projection)
         {
             float until = tower.NextAttackAtMs - now;
             float since = period - until;
@@ -188,12 +207,80 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 tower.WindingUp ? 1 : until > 0 ? 1 - Mathf.Clamp01(until / 200f) : 0;
             float cock = loaded * (1 - recoil);
             Vector2 pose = point + Vector2.up * size * (recoil * .29f - cock * .10f);
+            float fishBump = 0;
+            float fishTilt = 0;
+            if (_fishHits.TryGetValue(tower.Id, out var hit))
+            {
+                var direction = AttackDirection(Vector2.zero, ProjectDelta(hit.From, hit.To, projection));
+                float age = (now - hit.StartMs) / 155f;
+                float falloff = 1 - Mathf.Clamp01(age);
+                fishBump = Mathf.Cos(age * 7) * falloff;
+                pose += direction * size * (.24f * fishBump);
+                fishTilt = -.11f * fishBump * Mathf.Sign(direction.x);
+            }
             DrawShadow(mesh, point + Vector2.down * size * .55f, size, recoil);
             if (palette == null || !palette.TryDraw(mesh, visual, pose,
-                Vector2.one * (2.2f * size * (1 - cock * .12f + recoil * .12f)), .22f * recoil - .12f * cock))
+                Vector2.one * (2.2f * size * (1 - cock * .12f + recoil * .12f)),
+                .22f * recoil - .12f * cock + fishTilt))
                 SiegeTokenArt.Tower(mesh, visual, pose, size, tower.WindingUp);
             if (visual == "paper" && recoil > 0)
                 DrawPaperFlap(mesh, pose, size, recoil);
+        }
+
+        private static void DrawFishAttack(VertexHelper mesh, SceneSpritePalette palette, Unit unit,
+            Vector2 center, float size, int now, Vector2 projection, float towerSize, Track track)
+        {
+            Vector2 direction, pose, stretch;
+            float height;
+            float tilt;
+            if (track.Strike?.TowerId != null)
+            {
+                var attack = track.Strike;
+                Vector2 from = center + ProjectDelta(track.Point, attack.From, projection);
+                Vector2 to = center + ProjectDelta(track.Point, attack.To, projection);
+                var contact = FishContact(from, to, towerSize, out direction);
+                float p = Progress(attack, now);
+                float rebound = Mathf.SmoothStep(0, 1, Mathf.Clamp01(p * 1.7f));
+                float tail = Mathf.Sin(p * Mathf.PI);
+                stretch = new Vector2(1 + .17f * (1 - rebound), 1 - .16f * (1 - rebound));
+                pose = Vector2.Lerp(contact - direction * (size * .86f * stretch.x), center, rebound)
+                    - direction * size * (.25f * tail);
+                height = .35f * (1 - rebound) + .12f * tail;
+                pose += Vector2.up * size * (.26f * tail);
+                tilt = -.26f * tail;
+            }
+            else
+            {
+                float prep = 1 - Mathf.Clamp01(unit.FishAttackInMs / (float)Unit.FishWindupMs);
+                float leap = Mathf.Clamp01((115 - unit.FishAttackInMs) / 115f);
+                float load = Mathf.Sin(prep * Mathf.PI);
+                var aim = center + ProjectDelta(track.Point, unit.FishAttackAim.Value, projection);
+                var contact = FishContact(center, aim, towerSize, out direction);
+                var loaded = center - direction * size * (.4f * load);
+                pose = Vector2.Lerp(loaded, contact - direction * (size * .99f), leap);
+                height = Mathf.Sin(leap * Mathf.PI * .76f) * .76f;
+                pose += Vector2.up * size * height;
+                stretch = new Vector2(1 - .22f * load + .17f * leap, 1 - .24f * load);
+                tilt = .22f * load - .22f * leap;
+            }
+            DrawShadow(mesh, center + Vector2.down * size * .54f, size, height);
+            float angle = Mathf.Atan2(direction.y, direction.x) + tilt * Mathf.Sign(direction.x);
+            if (direction.x < 0) stretch.y = -stretch.y;
+            if (palette == null || !palette.TryDraw(mesh, "fish", pose, Vector2.one * size * 2, angle,
+                stretch: stretch))
+                SiegeTokenArt.Draw(mesh, "fish", pose, size, angle);
+        }
+
+        private static Vector2 ProjectDelta(SiegePoint from, SiegePoint to, Vector2 projection) =>
+            Vector2.Scale(new Vector2((float)(to.X - from.X), (float)(from.Y - to.Y)), projection);
+
+        private static Vector2 AttackDirection(Vector2 from, Vector2 to) =>
+            (to - from).sqrMagnitude > .001f ? (to - from).normalized : Vector2.right;
+
+        private static Vector2 FishContact(Vector2 from, Vector2 to, float size, out Vector2 direction)
+        {
+            direction = AttackDirection(from, to);
+            return to - direction * Mathf.Min(size * .72f, Vector2.Distance(from, to) * .5f);
         }
 
         private static void DrawPaperFlap(VertexHelper mesh, Vector2 pose, float size, float recoil)
@@ -220,6 +307,11 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 case EffectKind.TowerLost:
                     DrawRetirement(mesh, palette, effect, from, size, p, true); return true;
                 case EffectKind.UnitShot:
+                    if (effect.TowerId != null)
+                    {
+                        DrawFishWave(mesh, from, to, size, now - effect.StartMs);
+                        return true;
+                    }
                     Chips(mesh, to, (to - from).normalized * .3f, size * .65f, p,
                         Cardboard, effect.Sequence, 3); return true;
                 case EffectKind.TowerShot when effect.Visual != null && effect.Visual != "legacy":
@@ -230,6 +322,40 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 default: return false;
             }
         }
+
+        private static void DrawFishWave(VertexHelper mesh, Vector2 from, Vector2 to, float size, int age)
+        {
+            if (age < 0 || age >= 230) return;
+            var contact = FishContact(from, to, size, out var direction);
+            var side = new Vector2(-direction.y, direction.x);
+            float p = age / 230f;
+            float spread = 1 - (1 - p) * (1 - p);
+            float alpha = (1 - p) * (1 - p);
+            Vector2 crest = contact + direction * (size * (.08f + .73f * spread));
+            float radius = size * (.65f + 1.43f * spread);
+            for (int i = 0; i < 10; i++)
+            {
+                float a = (i - 5) * .24f, b = a + .24f;
+                Vector2 edgeA = FishWaveEdge(crest, direction, side, radius, a);
+                Vector2 edgeB = FishWaveEdge(crest, direction, side, radius, b);
+                Vector2 rimA = direction * size * (.06f + .31f * Mathf.Cos(a)) * (1 - .45f * p);
+                Vector2 rimB = direction * size * (.06f + .31f * Mathf.Cos(b)) * (1 - .45f * p);
+                Quad(mesh, edgeA + rimA * .16f, edgeB + rimB * .16f, edgeB - rimB * 1.3f,
+                    edgeA - rimA * 1.3f, Fade(Cardboard, alpha * .72f));
+                Quad(mesh, edgeA, edgeB, edgeB - rimB, edgeA - rimA, Fade(FishWave, alpha));
+            }
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector2 line = contact + (direction * (.22f + spread) + side * (i * (.44f + spread))) * size;
+                Vector2 ray = (direction + side * (i * .9f)) * size * (.68f - .30f * p);
+                Vector2 width = side * size * (.12f - .06f * p);
+                Quad(mesh, line - width, line + width, line + ray + width * .1f, line + ray,
+                    Fade(i == 0 ? FishWave : Dust, alpha));
+            }
+        }
+
+        private static Vector2 FishWaveEdge(Vector2 crest, Vector2 direction, Vector2 side, float radius, float angle)
+            => crest + (side * Mathf.Sin(angle) + direction * ((Mathf.Cos(angle) - 1) * .58f)) * radius;
 
         private static void DrawRetirement(VertexHelper mesh, SceneSpritePalette palette, Effect effect, Vector2 from,
             float size, float p, bool dust)
