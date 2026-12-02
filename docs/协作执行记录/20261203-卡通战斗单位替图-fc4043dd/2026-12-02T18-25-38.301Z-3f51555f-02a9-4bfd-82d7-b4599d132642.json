@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "task": "docs/协作任务/20261203-卡通战斗单位替图-fc4043dd.md",
+  "sessionId": "fc4043dd",
+  "phase": "scope-change",
+  "readAt": "2026-12-02T18:25:38.301Z",
+  "writePaths": [
+    "art-source/field-props-20261122/T_Outing_SiegeProps.png",
+    "art-source/field-props-20261122/derivation.json",
+    "art-source/field-props-20261122/derived/bouquet.png",
+    "art-source/field-props-20261122/derived/feather.png",
+    "art-source/field-props-20261122/derived/fish.png",
+    "art-source/field-props-20261122/derived/yarn.png",
+    "art-source/field-props-20261122/unity-import.json",
+    "art-source/resource-catalog.json",
+    "art-source/treehouse-field-20261125/derivation.json",
+    "art-source/treehouse-field-20261125/mechanisms/fish-bundle.png",
+    "art-source/treehouse-field-20261125/treehouse-atlas.png",
+    "art-source/treehouse-field-20261125/units-clean/feather.png",
+    "art-source/treehouse-field-20261125/units-clean/fish.png",
+    "art-source/treehouse-field-20261125/units-clean/heavy-cart.png",
+    "art-source/treehouse-field-20261125/units-clean/yarn.png",
+    "docs/协作任务/20261203-卡通战斗单位替图-fc4043dd.md",
+    "docs/协作执行记录/20261203-卡通战斗单位替图-fc4043dd/",
+    "docs/图片资源规格与首包预算.md",
+    "unity/HomelessPetHelper/Assets/Art/Outing/T_Outing_SiegeProps.png",
+    "unity/HomelessPetHelper/Assets/Art/Outing/T_Outing_SiegeProps.png.meta",
+    "unity/HomelessPetHelper/Assets/Art/Outing/T_Outing_TreehouseProps.png",
+    "unity/HomelessPetHelper/Assets/Art/Outing/T_Outing_TreehouseProps.png.meta"
+  ],
+  "contextDigest": "b68389f43b97212a9592a35f0f9d0036284cabb496f2078c2356267b38d6fcaa",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "fdb9d9c07de8816c4a155a5704c076af3112bbf830da8e83da67df544e040a03"
+    },
+    {
+      "path": "docs/协作任务/20261120-协作同步-01a1f74d.md",
+      "sha256": "71cf5198b8a23f1e875d8dd793c4d0427002fe0db6b3874d926d7b46b71aa896"
+    },
+    {
+      "path": "docs/协作任务/20261126-世界天气调度-38456717.md",
+      "sha256": "d69bc0870eac577a20c6f207f6e7d2f136d58936661736c13829ba0b6e7309d4"
+    },
+    {
+      "path": "docs/协作任务/20261126-开始界面按钮排版-38455757.md",
+      "sha256": "378edfca32e2e553d4356b9f09fe5e99ce670ca70905e7fc1817af7d48108f1d"
+    },
+    {
+      "path": "docs/协作任务/20261126-站内菜单改版-38456717.md",
+      "sha256": "2b11e179ceb22f0c3b263eb1b9478508824c98936b91d5a01712bdfd5806722d"
+    },
+    {
+      "path": "docs/协作任务/20261126-站内返回主界面与存档菜单-38455757.md",
+      "sha256": "a2505fa5c54eb9ad0d83ffee62c504a64b3ebdbb64844c176269e1fd2b66f22e"
+    },
+    {
+      "path": "docs/协作任务/20261128-孤儿资产清理-38457039.md",
+      "sha256": "04c51bef8d4c5300f4209fa17c525b00416345d0f36ddaab20e3f3dc8398ef4c"
+    },
+    {
+      "path": "docs/协作任务/20261203-卡通战斗单位替图-fc4043dd.md",
+      "sha256": "2554b23052da1a7df533136f3457c67a51b82df96697542037d73537b9c5e2c0"
+    },
+    {
+      "path": "docs/协作任务/README.md",
+      "sha256": "e5b9cd026728a496256f996a1f5f7d4af12cd64197ad490103dfc7a3447f797a"
+    },
+    {
+      "path": "docs/协作执行记录/README.md",
+      "sha256": "0619952fe9e7e45785ac7ac81c26a630ae4ecd4d3867dfc7e9412565752faaae"
+    },
+    {
+      "path": "docs/当前协作状态.md",
+      "sha256": "74fd2181fe9a49c9d81bd24445d6432d800135e3226f60b6ae3e57b2b3a27af5"
+    }
+  ]
+}

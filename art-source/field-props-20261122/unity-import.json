@@ -73,29 +73,29 @@
       "palette": "Assets/Settings/Siege/SiegePropPalette.asset",
       "width": 512,
       "height": 468,
-      "bytes": 75046,
-      "sha256": "83afd896570503721cf09bcf4c29ad14f8cb3ac46c92df01dbb9b63790a851c6",
+      "bytes": 147470,
+      "sha256": "0bccb1e1f558a5858ee7760e786b50905e64f3b039d8f27a5f157305cae889e8",
       "slices": [
         {
           "id": "fish",
           "x": 393,
-          "y": 73,
-          "width": 112,
-          "height": 50
+          "y": 2,
+          "width": 117,
+          "height": 85
         },
         {
           "id": "yarn",
           "x": 279,
           "y": 250,
-          "width": 112,
-          "height": 100
+          "width": 109,
+          "height": 95
         },
         {
           "id": "feather",
           "x": 84,
           "y": 354,
           "width": 102,
-          "height": 112
+          "height": 97
         },
         {
           "id": "paw",
@@ -106,10 +106,10 @@
         },
         {
           "id": "bouquet",
-          "x": 2,
-          "y": 354,
-          "width": 78,
-          "height": 112
+          "x": 295,
+          "y": 347,
+          "width": 97,
+          "height": 71
         },
         {
           "id": "yarnLion",

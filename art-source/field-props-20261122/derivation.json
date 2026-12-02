@@ -203,9 +203,10 @@
       },
       "resize": "Lanczos3 fit inside; 2px alpha border",
       "output": "art-source/field-props-20261122/derived/fish.png",
-      "width": 112,
-      "height": 50,
-      "sha256": "40d035ad30ec401abcdd000b516836adfdc5839eee4fab682e97866cb3825668"
+      "width": 117,
+      "height": 85,
+      "sha256": "f80e6d0c80d187d91af5467d924ea05729e748c01b56a347699e40a92378b464",
+      "replacement": "2026-12-02 user-approved cartoon. Uniform premultiplied scale of the attached PNG. cell/crop/master sha describe the previous Comfy derivation, not these pixels."
     },
     {
       "id": "yarn",
@@ -226,9 +227,10 @@
       },
       "resize": "Lanczos3 fit inside; 2px alpha border",
       "output": "art-source/field-props-20261122/derived/yarn.png",
-      "width": 112,
-      "height": 100,
-      "sha256": "49e32303ae908ae49f7b91d067ae22c5720b3136ae12fb52a4f7eb7fb9099612"
+      "width": 109,
+      "height": 95,
+      "sha256": "8d382bb700a53f650ae0ff93ffa396cf3b6fdbd3b845dd6a0fb236046eef6701",
+      "replacement": "2026-12-02 user-approved cartoon. Uniform premultiplied scale of the attached PNG. cell/crop/master sha describe the previous Comfy derivation, not these pixels."
     },
     {
       "id": "feather",
@@ -250,8 +252,9 @@
       "resize": "Lanczos3 fit inside; 2px alpha border",
       "output": "art-source/field-props-20261122/derived/feather.png",
       "width": 102,
-      "height": 112,
-      "sha256": "f4ce6b249b120133efb4a004f4f83cf4fe88b464480c7233f4fd242367b41410"
+      "height": 97,
+      "sha256": "7c7d66f3a68574954de15e5dde598bef773af6e36e7b154b51bc30de481dfdd5",
+      "replacement": "2026-12-02 user-approved cartoon. Uniform premultiplied scale of the attached PNG. cell/crop/master sha describe the previous Comfy derivation, not these pixels."
     },
     {
       "id": "paw",
@@ -295,9 +298,10 @@
       },
       "resize": "Lanczos3 fit inside; 2px alpha border",
       "output": "art-source/field-props-20261122/derived/bouquet.png",
-      "width": 78,
-      "height": 112,
-      "sha256": "51a14f9ed90e5b02d8efc0d3dfb35336cc3525c4385e43b0ee52ee5b8d95238f"
+      "width": 97,
+      "height": 71,
+      "sha256": "b65acffc0802835fa95107193dc039bc88b7c6f4164ea3a4453d75f611aed61d",
+      "replacement": "2026-12-02 user-approved cartoon. Uniform premultiplied scale of the attached PNG. cell/crop/master sha describe the previous Comfy derivation, not these pixels."
     },
     {
       "id": "yarnLion",
@@ -719,29 +723,29 @@
       "palette": "Assets/Settings/Siege/SiegePropPalette.asset",
       "width": 512,
       "height": 468,
-      "bytes": 75046,
-      "sha256": "83afd896570503721cf09bcf4c29ad14f8cb3ac46c92df01dbb9b63790a851c6",
+      "bytes": 147470,
+      "sha256": "0bccb1e1f558a5858ee7760e786b50905e64f3b039d8f27a5f157305cae889e8",
       "slices": [
         {
           "id": "fish",
           "x": 393,
-          "y": 73,
-          "width": 112,
-          "height": 50
+          "y": 2,
+          "width": 117,
+          "height": 85
         },
         {
           "id": "yarn",
           "x": 279,
           "y": 250,
-          "width": 112,
-          "height": 100
+          "width": 109,
+          "height": 95
         },
         {
           "id": "feather",
           "x": 84,
           "y": 354,
           "width": 102,
-          "height": 112
+          "height": 97
         },
         {
           "id": "paw",
@@ -752,10 +756,10 @@
         },
         {
           "id": "bouquet",
-          "x": 2,
-          "y": 354,
-          "width": 78,
-          "height": 112
+          "x": 295,
+          "y": 347,
+          "width": 97,
+          "height": 71
         },
         {
           "id": "yarnLion",
