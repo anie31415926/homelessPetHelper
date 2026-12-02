@@ -4154,7 +4154,7 @@
       "generation": {
         "tool": "ComfyUI母图与可追溯离线裁切派生",
         "record": "art-source/field-props-20261122/README.md",
-        "notes": "Real ComfyUI masters: 7 sheets with saved workflows/history. Near-white flood, white fringe alpha unmatting, 256-color PNG, retain disconnected pieces, trim/resize/pad, shared MaxRects pack and white UV corner; complete source/output hashes in derivation.json. Imported through isolated incremental Prefab Mode; old graphic/prefab identities retained. Opaque-white PLTE entry restored after quantization so existing solid effects retain their original colors. Visual/rights/target acceptance pending."
+        "notes": "Real ComfyUI masters: 7 sheets with saved workflows/history. Near-white flood, white fringe alpha unmatting, 256-color PNG, retain disconnected pieces, trim/resize/pad, shared MaxRects pack and white UV corner; complete source/output hashes in derivation.json. Imported through isolated incremental Prefab Mode; old graphic/prefab identities retained. Opaque-white PLTE entry restored after quantization so existing solid effects retain their original colors. Visual/rights/target acceptance pending. 2026-12-02 reviewed source-budget exception: approved cartoon units make this page truecolor (11823 RGBA colors). A 256-color palette would recolor them or shift the other props. optipng -o7 is lossless, 222866 to 147470 bytes, versus the old indexed page at 75046. plannedBytes matches this source file and is not a GPU or WeChat measurement. Unity still decodes the page to RGBA32."
       },
       "review": {
         "visual": "pending",
@@ -4170,7 +4170,7 @@
       "loadTiming": "first-play",
       "availability": "小院两阶段及现有逆塔防面板/手牌的静态引用；不把隐藏当按需加载",
       "use": "19切片/512×468透明手绘物件，现有Graphic显式绑定统一Sprite配置；不含文字，保留判定/路径/清理状态",
-      "plannedBytes": 98304,
+      "plannedBytes": 147470,
       "files": [
         {
           "role": "runtime",

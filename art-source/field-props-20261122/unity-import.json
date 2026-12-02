@@ -73,8 +73,8 @@
       "palette": "Assets/Settings/Siege/SiegePropPalette.asset",
       "width": 512,
       "height": 468,
-      "bytes": 222866,
-      "sha256": "61d018bffb763ea1538c93de7a4c2de7bbbc8e4db4605e7c4982aa88815b19d3",
+      "bytes": 147470,
+      "sha256": "0bccb1e1f558a5858ee7760e786b50905e64f3b039d8f27a5f157305cae889e8",
       "slices": [
         {
           "id": "fish",
