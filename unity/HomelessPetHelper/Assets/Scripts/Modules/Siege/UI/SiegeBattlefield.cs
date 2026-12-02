@@ -145,8 +145,8 @@ namespace HomelessPetHelper.Modules.Siege.UI
             : _state?.EncounterId == null ? Scale
             : Mathf.Max(Scale, .6f / (canvas == null ? 1 : canvas.scaleFactor));
 
-        // A phone-sized sprite floor, independent of the number of units on the board.
-        private float CombatScale => Mathf.Max(Scale, 2.1f / (canvas == null ? 1 : canvas.scaleFactor));
+        // Approved display floor of 4, independent of the number of units on the board.
+        private float CombatScale => Mathf.Max(Scale, 4.0f / (canvas == null ? 1 : canvas.scaleFactor));
         private float TowerRadius => StyledCombat ? 9.5f * CombatScale : 11 * PropScale;
 
         private float UnitRadius(SiegeUnitDefinition definition)

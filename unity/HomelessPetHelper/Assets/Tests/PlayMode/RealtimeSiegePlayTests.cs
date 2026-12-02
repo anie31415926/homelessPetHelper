@@ -266,8 +266,9 @@ namespace HomelessPetHelper.Tests.PlayMode
                     float fishPixels = SpritePixels(scene.Field, camera, "fish");
                     float towerPixels = SpritePixels(scene.Field, camera, "paper");
                     TestContext.WriteLine(size + ": fish=" + fishPixels + " px, paper tower=" + towerPixels + " px");
-                    Assert.That(fishPixels, Is.InRange(36, 50));
-                    Assert.That(towerPixels, Is.InRange(42, 55));
+                    // Same window as the 2.1 floor (36–50 fish, 42–55 tower), scaled by 4/2.1.
+                    Assert.That(fishPixels, Is.InRange(68.57f, 95.24f));
+                    Assert.That(towerPixels, Is.InRange(80f, 104.77f));
                     var rect = scene.Field.rectTransform;
                     var fish = state.Units.Single();
                     var normalized = scene.Field.UnitNormalized(fish.Id);
