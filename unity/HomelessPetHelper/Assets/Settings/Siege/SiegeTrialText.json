@@ -797,6 +797,10 @@
       "value": "一次展开稳绳"
     },
     {
+      "key": "unity.thrust",
+      "value": "咸鱼突刺三连"
+    },
+    {
       "key": "unity.dogGuard",
       "value": "鼻顶守门"
     },
@@ -1004,7 +1008,13 @@
       "key": "field.unitLimit",
       "value": "场上单位已满，稍后再部署"
     },
-    {"key": "unit.clip", "value": "木夹子"},
-    {"key": "detail.clip", "value": "击中机关时可延后一次射击。"}
+    {
+      "key": "unit.clip",
+      "value": "木夹子"
+    },
+    {
+      "key": "detail.clip",
+      "value": "击中机关时可延后一次射击。"
+    }
   ]
 }

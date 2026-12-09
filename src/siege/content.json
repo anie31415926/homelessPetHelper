@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "units": [
-    { "id": "fish", "nameKey": "unit.fish", "detailKey": "detail.fish", "icon": "fish", "cost": 2, "speed": 20, "hp": 7, "damage": 2, "attackMs": 1000, "reach": 30, "gain": 10, "ability": "none", "abilityRadius": 0, "abilityPeriodMs": 0, "upgradeId": "bouquet", "bag": false },
+    { "id": "fish", "nameKey": "unit.fish", "detailKey": "detail.fish", "icon": "fish", "cost": 2, "speed": 20, "hp": 7, "damage": 2, "attackMs": 1000, "reach": 30, "gain": 10, "ability": "thrust", "attackWindupMs": 160, "abilityRadius": 0, "abilityPeriodMs": 0, "skillCooldownMs": 6000, "skillLeadMs": 240, "skillHits": 3, "skillIntervalMs": 140, "skillRange": 44, "skillDamage": 1.2, "upgradeId": "bouquet", "bag": false },
     { "id": "yarn", "nameKey": "unit.yarn", "detailKey": "detail.yarn", "icon": "yarn", "cost": 2, "speed": 23, "hp": 5, "damage": 1, "attackMs": 1000, "reach": 28, "gain": 8, "ability": "aura", "abilityRadius": 34, "abilityPeriodMs": 5000, "upgradeId": "yarnLion", "bag": false },
     { "id": "feather", "nameKey": "unit.feather", "detailKey": "detail.feather", "icon": "feather", "cost": 2, "speed": 32, "hp": 4, "damage": 1, "attackMs": 800, "reach": 26, "gain": 8, "ability": "none", "abilityRadius": 0, "abilityPeriodMs": 0, "upgradeId": "pinwheel", "bag": false },
     { "id": "bouquet", "nameKey": "unit.bouquet", "detailKey": "detail.bouquet", "icon": "bouquet", "cost": 0, "speed": 22, "hp": 17, "damage": 5, "attackMs": 1000, "reach": 32, "gain": 30, "ability": "brace", "abilityRadius": 0, "abilityPeriodMs": 0, "upgradeId": null, "bag": false },

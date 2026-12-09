@@ -2,6 +2,7 @@ using System.Linq;
 using HomelessPetHelper.Framework.Audio;
 using HomelessPetHelper.Framework.Audio.UI;
 using HomelessPetHelper.Game;
+using HomelessPetHelper.Modules.Siege.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -20,7 +21,8 @@ namespace HomelessPetHelper.Tests.Audio.EditMode
             Assert.That(cues.Select(cue => cue.Id), Is.EquivalentTo(new[] { GameAudioCues.Tap, GameAudioCues.Open,
                 GameAudioCues.Merge, GameAudioCues.RescueSuccess, GameAudioCues.Reward, GameAudioCues.Notice,
                 "siege.toy-drop", "siege.paper-shot", "siege.paper-impact", "siege.toy-retire", "siege.kennel-ball",
-                "siege.fish-hop", "siege.fish-impact" }));
+                "siege.fish-hop", "siege.fish-impact", "siege.fish-step",
+                "siege.fish-thrust-rise", "siege.fish-thrust-hit", "siege.fish-thrust-finisher" }));
             foreach (var cue in cues)
             {
                 Assert.That(cue.Channel, Is.EqualTo(AudioChannel.Effects));
@@ -51,6 +53,29 @@ namespace HomelessPetHelper.Tests.Audio.EditMode
             Assert.That(buttons.Length, Is.GreaterThan(0));
             Assert.That(buttons.All(button => button.GetComponent<ButtonAudio>() != null), Is.True);
             Assert.That(root.GetComponent<AudioScope>() != null, Is.EqualTo(panel));
+        }
+
+        [Test]
+        public void UnitSoundProfilesOnlyRequestRegisteredCues()
+        {
+            var content = AssetDatabase.LoadAssetAtPath<GameContent>("Assets/Settings/Game/GameContent.asset");
+            var ids = content.AudioCatalog.CreateCues().Select(cue => cue.Id).ToList();
+            foreach (string cue in SiegeSoundProfiles.CueIds())
+                Assert.That(ids, Does.Contain(cue), cue + " must be registered in the audio catalog.");
+            var fish = SiegeSoundProfiles.For("fish");
+            Assert.That(fish.MoveCue, Is.EqualTo("siege.fish-step"));
+            Assert.That(fish.MoveStride, Is.EqualTo(SiegeSoundProfiles.HopStride));
+            Assert.That(fish.WindupCue, Is.EqualTo("siege.fish-hop"));
+            Assert.That(fish.RamCue, Is.EqualTo("siege.fish-impact"));
+            Assert.That(fish.SkillRiseCue, Is.EqualTo("siege.fish-thrust-rise"));
+            Assert.That(fish.SkillHitCue, Is.EqualTo("siege.fish-thrust-hit"));
+            Assert.That(fish.SkillFinisherCue, Is.EqualTo("siege.fish-thrust-finisher"));
+            var other = SiegeSoundProfiles.For("yarn");
+            Assert.That(other.MoveCue, Is.Null);
+            Assert.That(other.WindupCue, Is.Null);
+            Assert.That(other.StrikeCue, Is.Null);
+            Assert.That(other.DeployCue, Is.EqualTo("siege.toy-drop"));
+            Assert.That(other.RetireCue, Is.EqualTo("siege.toy-retire"));
         }
     }
 }

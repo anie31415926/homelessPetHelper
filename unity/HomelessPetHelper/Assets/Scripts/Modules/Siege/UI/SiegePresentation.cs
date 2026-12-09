@@ -30,9 +30,14 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private struct Track
         {
             public SiegePoint Point;
-            public int Seen, MovedAt, FishHopAt;
+            public int Seen, MovedAt, WindupAt, Steps;
             public float Phase, Facing;
+            public double Travel;
             public Effect Deploy, Strike, Hit;
+            public SiegeUnitSoundProfile Sound;
+            // Skill marks outlive one sample: the rise spans the whole cast, hits arrive one per sample.
+            public Effect SkillRise;
+            public int SkillHit1, SkillHit2, SkillFinisherAt;
         }
 
         public void Reset()
@@ -72,6 +77,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private void TrackUnit(SiegeCatalog catalog, Unit unit, int now, Action<string> play)
         {
             var point = SiegeGeometry.Position(catalog, unit);
+            var sound = SiegeSoundProfiles.For(catalog.Unit(unit.DefinitionId)?.Icon);
             if (!_tracks.TryGetValue(unit.Id, out var track))
                 track.MovedAt = now - MoveGraceMs;
             else if (!unit.IsCarried)
@@ -82,19 +88,34 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     track.Phase = (track.Phase + distance / 3f) % (Mathf.PI * 2);
                     if (point.X != track.Point.X) track.Facing = point.X >= track.Point.X ? 1 : -1;
                     track.MovedAt = now;
+                    TrackSteps(ref track, sound, distance, play);
                 }
             }
-            if (unit.FishAttackAim.HasValue && !unit.IsCarried && unit.HeldUntilMs <= now
-                && unit.FishAttackInMs <= 100 && now >= track.FishHopAt)
+            if (sound.WindupCue != null && unit.FishAttackAim.HasValue && !unit.IsCarried
+                && unit.HeldUntilMs <= now && unit.FishAttackInMs <= sound.WindupLeadMs
+                && now >= track.WindupAt)
             {
-                track.FishHopAt = now + 180;
-                play?.Invoke("siege.fish-hop");
+                track.WindupAt = now + sound.WindupRetriggerMs;
+                play?.Invoke(sound.WindupCue);
             }
+            track.Sound = sound;
             track.Point = point;
             track.Seen = _sample;
             // Effect instances belong to a reusable snapshot, so only use this sample's references.
             track.Deploy = track.Strike = track.Hit = null;
             _tracks[unit.Id] = track;
+        }
+
+        private static void TrackSteps(ref Track track, SiegeUnitSoundProfile sound, float distance,
+            Action<string> play)
+        {
+            if (sound.MoveCue == null) return;
+            track.Travel += distance;
+            int steps = (int)(track.Travel / sound.MoveStride);
+            if (steps <= track.Steps) return;
+            // Advance even while muted so a pause or a rebind never releases a burst of steps.
+            track.Steps = steps;
+            play?.Invoke(sound.MoveCue);
         }
 
         private void TrackEffect(Effect effect)
@@ -107,6 +128,16 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 case EffectKind.Deploy: track.Deploy = effect; break;
                 case EffectKind.UnitShot: track.Strike = effect; break;
                 case EffectKind.TowerShot: track.Hit = effect; break;
+                case EffectKind.UnitSkillRise:
+                    if (track.SkillRise == null || track.SkillRise.StartMs != effect.StartMs)
+                        track.SkillHit1 = track.SkillHit2 = track.SkillFinisherAt = 0;
+                    track.SkillRise = effect;
+                    break;
+                case EffectKind.UnitSkillHit:
+                    if (track.SkillHit1 == 0) track.SkillHit1 = effect.StartMs;
+                    else track.SkillHit2 = effect.StartMs;
+                    break;
+                case EffectKind.UnitSkillFinisher: track.SkillFinisherAt = effect.StartMs; break;
                 default: return;
             }
             _tracks[effect.UnitId] = track;
@@ -114,31 +145,47 @@ namespace HomelessPetHelper.Modules.Siege.UI
 
         private void Play(Effect effect, int now, Action<string> play)
         {
+            var sound = SoundFor(effect);
             bool paper = effect.Kind == EffectKind.TowerShot && effect.Visual == "paper";
             if (effect.Sequence > _startAudioThrough)
             {
                 _startAudioThrough = effect.Sequence;
                 switch (effect.Kind)
                 {
-                    case EffectKind.Deploy: play("siege.toy-drop"); break;
-                    case EffectKind.TowerShot when paper: play("siege.paper-shot"); break;
-                    case EffectKind.TowerShot when effect.Visual == "kennel": play("siege.kennel-ball"); break;
-                    case EffectKind.UnitShot when effect.TowerId != null: play("siege.fish-impact"); break;
-                    case EffectKind.TowerLost: play("siege.toy-retire"); break;
-                    case "merge": play("game.merge"); break;
+                    case EffectKind.Deploy: Cue(play, sound.DeployCue); break;
+                    case EffectKind.TowerShot when paper: Cue(play, "siege.paper-shot"); break;
+                    case EffectKind.TowerShot when effect.Visual == "kennel": Cue(play, "siege.kennel-ball"); break;
+                    case EffectKind.UnitShot when effect.TowerId != null: Cue(play, sound.RamCue); break;
+                    case EffectKind.UnitShot: Cue(play, sound.StrikeCue); break;
+                    case EffectKind.UnitSkillRise: Cue(play, sound.SkillRiseCue); break;
+                    case EffectKind.UnitSkillHit: Cue(play, sound.SkillHitCue); break;
+                    case EffectKind.UnitSkillFinisher: Cue(play, sound.SkillFinisherCue); break;
+                    case EffectKind.TowerLost: Cue(play, "siege.toy-retire"); break;
+                    case "merge": Cue(play, "game.merge"); break;
                 }
             }
             if (now - effect.StartMs < TossTravelMs) return;
             if (paper && effect.Sequence > _impactAudioThrough)
             {
                 _impactAudioThrough = effect.Sequence;
-                play("siege.paper-impact");
+                Cue(play, "siege.paper-impact");
             }
             if (effect.Kind == EffectKind.UnitLost && effect.Sequence > _retireAudioThrough)
             {
                 _retireAudioThrough = effect.Sequence;
-                play("siege.toy-retire");
+                Cue(play, sound.RetireCue);
             }
+        }
+
+        private SiegeUnitSoundProfile SoundFor(Effect effect)
+        {
+            if (effect.UnitId != 0 && _tracks.TryGetValue(effect.UnitId, out var track)) return track.Sound;
+            return SiegeSoundProfiles.For(effect.Visual);
+        }
+
+        private static void Cue(Action<string> play, string cue)
+        {
+            if (cue != null) play(cue);
         }
 
         public void DrawUnit(VertexHelper mesh, SceneSpritePalette palette, Unit unit, string visual,
@@ -146,6 +193,11 @@ namespace HomelessPetHelper.Modules.Siege.UI
         {
             if (!_tracks.TryGetValue(unit.Id, out var track)) return;
             size *= 1.12f;
+            if (track.SkillRise != null && unit.HeldUntilMs <= now && now <= track.SkillRise.UntilMs)
+            {
+                DrawUnitSkill(mesh, palette, visual, center, size, now, projection, track);
+                return;
+            }
             if (visual == "fish" && unit.HeldUntilMs <= now &&
                 (track.Strike?.TowerId != null || unit.FishAttackAim.HasValue))
             {
@@ -251,7 +303,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             }
             else
             {
-                float prep = 1 - Mathf.Clamp01(unit.FishAttackInMs / (float)Unit.FishWindupMs);
+                float prep = 1 - Mathf.Clamp01(unit.FishAttackInMs / (float)Mathf.Max(1, unit.WindupMs));
                 float leap = Mathf.Clamp01((115 - unit.FishAttackInMs) / 115f);
                 float load = Mathf.Sin(prep * Mathf.PI);
                 var aim = center + ProjectDelta(track.Point, unit.FishAttackAim.Value, projection);
@@ -273,6 +325,110 @@ namespace HomelessPetHelper.Modules.Siege.UI
 
         private static Vector2 ProjectDelta(SiegePoint from, SiegePoint to, Vector2 projection) =>
             Vector2.Scale(new Vector2((float)(to.X - from.X), (float)(from.Y - to.Y)), projection);
+
+        // One continuous leap for the whole cast: crouch, rise, three stabs, then the landing finisher.
+        // Nothing here reads the ability name; any unit that emits the skill events gets this pose.
+        private static void DrawUnitSkill(VertexHelper mesh, SceneSpritePalette palette, string visual,
+            Vector2 center, float size, int now, Vector2 projection, Track track)
+        {
+            var rise = track.SkillRise;
+            var from = center + ProjectDelta(track.Point, rise.From, projection);
+            var to = center + ProjectDelta(track.Point, rise.To, projection);
+            var direction = AttackDirection(from, to);
+            float span = Mathf.Max(1, rise.UntilMs - rise.StartMs);
+            float p = Mathf.Clamp01((now - rise.StartMs) / span);
+            float air = Mathf.SmoothStep(0, 1, Mathf.Clamp01(p / .22f))
+                * (1 - Mathf.SmoothStep(0, 1, Mathf.Clamp01((p - .68f) / .32f)));
+            float crouch = Mathf.Sin(Mathf.Clamp01(p / .16f) * Mathf.PI) * (p < .16f ? 1 : 0);
+            float jab = Mathf.Max(Pulse(now, track.SkillHit1, 120), Pulse(now, track.SkillHit2, 120));
+            float heavy = Pulse(now, track.SkillFinisherAt, 180);
+            float lunge = .34f * jab + .58f * heavy;
+            Vector2 pose = center + direction * (size * lunge) + Vector2.up * (size * air * .95f)
+                - direction * (size * .16f * crouch);
+            pose += Vector2.down * (size * .18f * crouch);
+            // A short tremble right after the finisher so the landing reads as hitting the ground.
+            int landing = now - track.SkillFinisherAt;
+            if (track.SkillFinisherAt != 0 && landing >= 0 && landing < 260)
+                pose += new Vector2(Mathf.Sin(landing * .11f) * size * .06f * (1 - landing / 260f), 0);
+            Vector2 stretch = new Vector2(1 - .2f * crouch + .16f * jab + .26f * heavy,
+                1 - .22f * crouch - .14f * jab - .2f * heavy);
+            float tilt = -.28f * jab - .42f * heavy + .18f * air - .24f * crouch;
+            DrawShadow(mesh, center + Vector2.down * size * .54f, size, air * .9f);
+            float angle = Mathf.Atan2(direction.y, direction.x) + tilt * Mathf.Sign(direction.x);
+            if (direction.x < 0) stretch.y = -stretch.y;
+            if (palette == null || !palette.TryDraw(mesh, visual, pose, Vector2.one * size * 2, angle,
+                stretch: stretch))
+                SiegeTokenArt.Draw(mesh, visual, pose, size, angle);
+        }
+
+        // Sharp one-shot pulse: 0 before the mark, peaks on it, gone after the window.
+        private static float Pulse(int now, int at, int window)
+        {
+            if (at == 0 || now < at) return 0;
+            return Mathf.Sin(Mathf.Clamp01(1 - (now - at) / (float)window) * Mathf.PI / 2);
+        }
+
+        // A thrust reads as pierced air, not a blade arc: one ring of displaced air snaps out from the
+        // point of contact, a thinner ring trails it, and a couple of straight streaks stay on the
+        // thrust axis so the direction never gets ambiguous.
+        private static void DrawThrustPierce(VertexHelper mesh, Vector2 from, Vector2 to, float size, int age,
+            bool heavy)
+        {
+            int life = heavy ? 300 : 160;
+            if (age < 0 || age >= life) return;
+            var contact = FishContact(from, to, size, out var direction);
+            var side = new Vector2(-direction.y, direction.x);
+            float p = age / (float)life;
+            float grow = 1 - (1 - p) * (1 - p);
+            float alpha = (1 - p) * (1 - p);
+            float radius = size * ((heavy ? .86f : .5f) + grow * (heavy ? .98f : .64f));
+            Vector2 ringCenter = contact + direction * (size * (.03f + .12f * p));
+            Polygon(mesh, ringCenter, new Vector2(1.1f, .84f) * radius * .72f, 0,
+                Fade(Cardboard, alpha * .2f), 12);
+            ThrustRing(mesh, ringCenter, direction, side, radius, size * (heavy ? .15f : .09f),
+                Fade(FishWave, alpha), 14);
+            if (p > .16f)
+            {
+                float tail = Mathf.Clamp01((p - .16f) / .84f);
+                ThrustRing(mesh, contact, direction, side, radius * .82f, size * .05f,
+                    Fade(heavy ? Cardboard : FishWave, (1 - tail) * (1 - tail) * .6f), 12);
+            }
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector2 head = contact + (direction * (.1f + .34f * p) + side * (i * .15f)) * size;
+                Vector2 ray = direction * size * (.5f - .28f * p) * (heavy ? 1.3f : 1);
+                Vector2 width = side * size * .04f;
+                Quad(mesh, head - width, head + width, head + ray + width * .3f, head + ray,
+                    Fade(i == 0 ? FishWave : Dust, alpha * .85f));
+            }
+            if (heavy)
+                Chips(mesh, contact + Vector2.down * size * .2f, direction * .3f, size, p, Cardboard, 41, 4);
+        }
+
+        private static void ThrustRing(VertexHelper mesh, Vector2 center, Vector2 along, Vector2 across,
+            float radius, float width, Color color, int segments)
+        {
+            float inner = Mathf.Clamp01(1 - width / Mathf.Max(.001f, radius));
+            for (int i = 0; i < segments; i++)
+            {
+                float a0 = i * Mathf.PI * 2 / segments, a1 = (i + 1) * Mathf.PI * 2 / segments;
+                Vector2 outer0 = ThrustRingPoint(center, along, across, radius, a0);
+                Vector2 outer1 = ThrustRingPoint(center, along, across, radius, a1);
+                Vector2 inner0 = ThrustRingPoint(center, along, across, radius * inner, a0);
+                Vector2 inner1 = ThrustRingPoint(center, along, across, radius * inner, a1);
+                Quad(mesh, inner0, inner1, outer1, outer0, color);
+            }
+        }
+
+        // Slightly longer along the thrust axis than across it, and flattened vertically to sit on the
+        // same ground plane the shadow uses.
+        private static Vector2 ThrustRingPoint(Vector2 center, Vector2 along, Vector2 across, float radius,
+            float angle)
+        {
+            Vector2 local = along * (Mathf.Cos(angle) * 1.1f) + across * (Mathf.Sin(angle) * .86f);
+            local.y *= .84f;
+            return center + local * radius;
+        }
 
         private static Vector2 AttackDirection(Vector2 from, Vector2 to) =>
             (to - from).sqrMagnitude > .001f ? (to - from).normalized : Vector2.right;
@@ -316,6 +472,13 @@ namespace HomelessPetHelper.Modules.Siege.UI
                         Cardboard, effect.Sequence, 3); return true;
                 case EffectKind.TowerShot when effect.Visual != null && effect.Visual != "legacy":
                     DrawToss(mesh, effect, from, to, size, now - effect.StartMs); return true;
+                case EffectKind.UnitSkillRise:
+                    Chips(mesh, from, Vector2.up * .5f, size * .55f, p, Dust, effect.Sequence, 3);
+                    return true;
+                case EffectKind.UnitSkillHit:
+                    DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, false); return true;
+                case EffectKind.UnitSkillFinisher:
+                    DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, true); return true;
                 case "sweep":
                 case "push":
                     DrawBrush(mesh, from, axes, p, effect.Kind == "push"); return true;

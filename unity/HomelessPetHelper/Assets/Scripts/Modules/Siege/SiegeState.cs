@@ -219,12 +219,27 @@ namespace HomelessPetHelper.Modules.Siege
             public double Hp { get; internal set; }
             public int Shield { get; internal set; }
             public int Brace { get; internal set; }
-            public int Reroutes { get; internal set; }
+            public int Reroutes
+            {
+                get => AdditionalState?.BehaviorId == "reroute" ? AdditionalState.Charges : 0;
+                internal set
+                {
+                    if (AdditionalState?.BehaviorId == "reroute") AdditionalState.Charges = value;
+                }
+            }
             public int TransitRemainingMs { get; internal set; }
             public SiegePoint TransitFrom { get; internal set; }
             public SiegePoint TransitTo { get; internal set; }
             public int BraceReadyMs { get; internal set; }
-            public int AbilityCharges { get; internal set; }
+            public int AbilityCharges
+            {
+                get => AdditionalState?.BehaviorId == "reroute" ? 0 : AdditionalState?.Charges ?? 0;
+                internal set
+                {
+                    if (AdditionalState != null && AdditionalState.BehaviorId != "reroute")
+                        AdditionalState.Charges = value;
+                }
+            }
             public int HeldUntilMs { get; internal set; }
             // Shared re-grab protection; retain the original snapshot name for existing consumers.
             public int HoldProtectedUntilMs { get; internal set; }
@@ -233,17 +248,91 @@ namespace HomelessPetHelper.Modules.Siege
             public int CarriedUntilMs { get; internal set; }
             public double CarryFromDistance { get; internal set; }
             public double CarryToDistance { get; internal set; }
-            public const int FishWindupMs = 160;
+            // Wind-up length copied from the definition; 0 means the unit strikes without a telegraph.
+            public int WindupMs { get; internal set; }
             public SiegePoint? FishAttackAim { get; internal set; }
             public int FishAttackInMs { get; internal set; }
             internal int BraceRearmMs;
-            internal bool BurstUsed;
-            internal string BurstTowerId;
-            internal int BurstHitsLeft;
-            internal int BurstCooldownMs;
-            internal int NextAttackMs,
-                NextAuraMs;
+            internal bool BurstUsed
+            {
+                get => AdditionalState?.Used ?? false;
+                set { if (AdditionalState != null) AdditionalState.Used = value; }
+            }
+            internal string BurstTowerId
+            {
+                get => AdditionalState?.TargetId;
+                set { if (AdditionalState != null) AdditionalState.TargetId = value; }
+            }
+            internal int BurstHitsLeft
+            {
+                get => AdditionalState?.RemainingRepeats ?? 0;
+                set { if (AdditionalState != null) AdditionalState.RemainingRepeats = value; }
+            }
+            internal int BurstCooldownMs
+            {
+                get => AdditionalState?.CooldownUntilMs ?? 0;
+                set { if (AdditionalState != null) AdditionalState.CooldownUntilMs = value; }
+            }
+            internal int NextSkillMs
+            {
+                get => AdditionalState?.NextReadyMs ?? 0;
+                set { if (AdditionalState != null) AdditionalState.NextReadyMs = value; }
+            }
+            internal int SkillHitsLeft
+            {
+                get => AdditionalState?.RemainingRepeats ?? 0;
+                set { if (AdditionalState != null) AdditionalState.RemainingRepeats = value; }
+            }
+            internal int SkillAtMs
+            {
+                get => AdditionalState?.NextActionAtMs ?? 0;
+                set { if (AdditionalState != null) AdditionalState.NextActionAtMs = value; }
+            }
+            internal string SkillTowerId
+            {
+                get => AdditionalState?.TargetId;
+                set { if (AdditionalState != null) AdditionalState.TargetId = value; }
+            }
+            internal int NextAttackMs
+            {
+                get => State(SiegeUnitBehaviorSet.BasicAttackId).NextReadyMs;
+                set => State(SiegeUnitBehaviorSet.BasicAttackId).NextReadyMs = value;
+            }
+            internal int NextAuraMs
+            {
+                get => AdditionalState?.NextReadyMs ?? 0;
+                set { if (AdditionalState != null) AdditionalState.NextReadyMs = value; }
+            }
             internal bool Arrived;
+            internal bool MovementLocked => BehaviorStates.Any(x => x.MovementLocked && x.RemainingRepeats > 0);
+            public IReadOnlyList<BehaviorState> Behaviors => BehaviorStates;
+            internal List<BehaviorState> BehaviorStates { get; private set; } = new List<BehaviorState>();
+            internal BehaviorState AdditionalState =>
+                BehaviorStates.FirstOrDefault(x => x.BehaviorId != SiegeUnitBehaviorSet.BasicAttackId);
+
+            internal BehaviorState State(string behaviorId)
+            {
+                var state = BehaviorStates.FirstOrDefault(x => x.BehaviorId == behaviorId);
+                if (state != null) return state;
+                state = new BehaviorState { BehaviorId = behaviorId };
+                BehaviorStates.Add(state);
+                return state;
+            }
+
+            public sealed class BehaviorState
+            {
+                public string BehaviorId { get; internal set; }
+                public int NextReadyMs { get; internal set; }
+                public int Charges { get; internal set; }
+                public int RemainingRepeats { get; internal set; }
+                public int NextActionAtMs { get; internal set; }
+                public string TargetId { get; internal set; }
+                public int CooldownUntilMs { get; internal set; }
+                public bool Used { get; internal set; }
+                public bool MovementLocked { get; internal set; }
+
+                internal BehaviorState Clone() => (BehaviorState)MemberwiseClone();
+            }
 
             internal void CopyTo(Unit target)
             {
@@ -255,12 +344,11 @@ namespace HomelessPetHelper.Modules.Siege
                 target.Hp = Hp;
                 target.Shield = Shield;
                 target.Brace = Brace;
-                target.Reroutes = Reroutes;
                 target.TransitRemainingMs = TransitRemainingMs;
                 target.TransitFrom = TransitFrom;
                 target.TransitTo = TransitTo;
                 target.BraceReadyMs = BraceReadyMs;
-                target.AbilityCharges = AbilityCharges;
+                target.BraceRearmMs = BraceRearmMs;
                 target.HeldUntilMs = HeldUntilMs;
                 target.HoldProtectedUntilMs = HoldProtectedUntilMs;
                 target.IsCarried = IsCarried;
@@ -268,11 +356,22 @@ namespace HomelessPetHelper.Modules.Siege
                 target.CarriedUntilMs = CarriedUntilMs;
                 target.CarryFromDistance = CarryFromDistance;
                 target.CarryToDistance = CarryToDistance;
+                target.WindupMs = WindupMs;
                 target.FishAttackAim = FishAttackAim;
                 target.FishAttackInMs = FishAttackInMs;
+                target.BehaviorStates.Clear();
+                foreach (var behavior in BehaviorStates) target.BehaviorStates.Add(behavior.Clone());
+                target.Arrived = Arrived;
             }
 
-            internal Unit Clone() => (Unit)MemberwiseClone();
+            internal Unit Clone()
+            {
+                // Preserve the established whole-unit scalar copy. Only the new nested behavior list needs
+                // detaching; maintaining a second hand-written field list here previously dropped BraceRearmMs.
+                var clone = (Unit)MemberwiseClone();
+                clone.BehaviorStates = BehaviorStates.Select(x => x.Clone()).ToList();
+                return clone;
+            }
         }
 
         public sealed class Tower
@@ -399,6 +498,9 @@ namespace HomelessPetHelper.Modules.Siege
             public const string TowerLost = "towerLost";
             public const string TowerShot = "towerShot";
             public const string UnitShot = "unitShot";
+            public const string UnitSkillRise = "unitSkillRise";
+            public const string UnitSkillHit = "unitSkillHit";
+            public const string UnitSkillFinisher = "unitSkillFinisher";
         }
 
         public sealed class Effect

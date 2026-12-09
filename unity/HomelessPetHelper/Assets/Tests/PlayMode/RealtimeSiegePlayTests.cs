@@ -215,6 +215,8 @@ namespace HomelessPetHelper.Tests.PlayMode
                 "Assets/Settings/Siege/SiegeTrialData.json").text);
             var cat = data.encounters.Single(item => item.id == "cat");
             cat.initialTowerIds = new[] { "paper" };
+            // This case owns the plain headbutt pose, so it opts out of the thrust skill on purpose.
+            data.contentUnits.Single(item => item.id == "fish").ability = "none";
             data.rules.defenderResourcePeriodMs = 60000;
             var paper = data.towerTypes.Single(item => item.id == "paper");
             paper.damage = .01;
@@ -250,6 +252,7 @@ namespace HomelessPetHelper.Tests.PlayMode
                 battle.Advance(350);
                 Refresh();
                 Assert.That(state.Units.Single().LaneId, Is.EqualTo("mid"));
+                double deployedDistance = state.Units.Single().Distance;
                 var original = state.Towers.Single(tower => tower.LaneId == "mid");
                 var towerPosition = SiegeGeometry.Position(battle.Catalog, original);
                 const string evidence = "FishStrikeEvidence";
@@ -337,6 +340,11 @@ namespace HomelessPetHelper.Tests.PlayMode
                 Assert.That(hitTimes[1] - hitTimes[0], Is.EqualTo(1000));
                 Assert.That(hitTimes[2] - hitTimes[1], Is.EqualTo(1000));
                 Assert.That(cues.Count(cue => cue == "siege.fish-hop"), Is.EqualTo(3));
+                int steps = cues.Count(cue => cue == "siege.fish-step");
+                Assert.That(steps, Is.GreaterThan(0), "A walking fish must step.");
+                double travelled = state.Units.Single().Distance - deployedDistance;
+                int hops = (int)(travelled / SiegeSoundProfiles.HopStride) + 1;
+                Assert.That(steps, Is.LessThanOrEqualTo(hops), "Steps must not outrun visible hops.");
                 Assert.That(original.Status, Is.EqualTo(SiegeState.TowerStatus.Destroyed));
                 int cueTotal = cues.Count;
                 scene.Bind(battle, AssetDatabase.LoadAssetAtPath<TextAsset>(
@@ -353,6 +361,83 @@ namespace HomelessPetHelper.Tests.PlayMode
                 Object.Destroy(target);
                 Object.Destroy(camera.gameObject);
             }
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator FishThrustCastsOneLeapThenThreeSpacedHitsWithItsOwnCues()
+        {
+            yield return SceneManager.LoadSceneAsync("Main");
+            yield return null;
+            MainApproachDriver.Click(Object.FindObjectOfType<StationPanelView>(), "Restart");
+            var map = Object.FindObjectOfType<CityMapView>();
+            MainApproachDriver.Click(map, "Yard");
+            MainApproachDriver.Click(map, "Primary");
+            MainApproachDriver.Complete();
+            yield return null;
+            while (MainApproachDriver.AcknowledgeEnemyIntroduction()) yield return null;
+
+            var siege = Object.FindObjectOfType<SiegeTrialView>();
+            var scene = siege.Scene;
+            scene.enabled = false;
+            var data = JsonUtility.FromJson<SiegeCatalogData>(AssetDatabase.LoadAssetAtPath<TextAsset>(
+                "Assets/Settings/Siege/SiegeTrialData.json").text);
+            var cat = data.encounters.Single(item => item.id == "cat");
+            cat.initialTowerIds = new[] { "paper" };
+            data.rules.defenderResourcePeriodMs = 60000;
+            var paper = data.towerTypes.Single(item => item.id == "paper");
+            paper.damage = .01;
+            paper.hp = 40;
+            var battle = new SiegeSession(new SiegeCatalog(data), 1, "calm", "fish-thrust-test", "cat");
+            battle.EnableRealtime();
+            var state = new SiegeState();
+            var cues = new List<string>();
+            scene.SetPresentationAudio(cues.Add);
+            void Refresh()
+            {
+                battle.CopyPresentationTo(state);
+                scene.Field.Show(battle.Catalog, state, Array.Empty<int>(), null, false);
+                Canvas.ForceUpdateCanvases();
+            }
+
+            yield return null;
+            Refresh();
+            var card = state.Hand.FirstOrDefault(item => item.DefinitionId == "fish");
+            Assert.That(card, Is.Not.Null);
+            Assert.That(battle.TryOrder(new SiegeOrder
+            {
+                SessionId = state.SessionId, Turn = state.Turn, DeployCardId = card.Id,
+                DeployPoint = battle.Catalog.Lanes[1].PointAt(50)
+            }, true, out var reason, out _), Is.True, reason);
+            Refresh();
+            double hpBefore = state.Towers.Single(tower => tower.LaneId == "mid").Hp;
+            int rise = -1;
+            var hits = new List<int>();
+            bool finisher = false;
+            for (int i = 0; i < 160 && !finisher; i++)
+            {
+                battle.Advance(50);
+                Refresh();
+                foreach (var effect in state.Effects)
+                {
+                    if (effect.TowerId == null) continue;
+                    if (effect.Kind == SiegeState.EffectKind.UnitSkillRise && rise < 0) rise = effect.StartMs;
+                    if (effect.Kind == SiegeState.EffectKind.UnitSkillHit) hits.Add(effect.StartMs);
+                    if (effect.Kind == SiegeState.EffectKind.UnitSkillFinisher) finisher = true;
+                }
+                hits = hits.Distinct().ToList();
+            }
+            Assert.That(rise, Is.GreaterThanOrEqualTo(0), "The skill must fire on its own without an order.");
+            Assert.That(hits, Has.Count.EqualTo(2), "Two light stabs precede the finisher.");
+            Assert.That(hits[0] - rise, Is.GreaterThanOrEqualTo(240), "The first stab must follow the windup.");
+            Assert.That(hits[1] - hits[0], Is.InRange(140, 200));
+            Assert.That(finisher, Is.True, "Every cast must end on the heavy third stab.");
+            double hpAfter = state.Towers.Single(tower => tower.LaneId == "mid").Hp;
+            Assert.That(hpBefore - hpAfter, Is.GreaterThanOrEqualTo(3.6 - 1e-6), "Three hit values must land.");
+            Assert.That(cues.Count(cue => cue == "siege.fish-thrust-rise"), Is.EqualTo(1));
+            Assert.That(cues.Count(cue => cue == "siege.fish-thrust-hit"), Is.EqualTo(2));
+            Assert.That(cues.Count(cue => cue == "siege.fish-thrust-finisher"), Is.EqualTo(1));
+            Assert.That(cues, Does.Not.Contain("siege.fish-impact"), "The thrust owns its own hit sound.");
             LogAssert.NoUnexpectedReceived();
         }
 

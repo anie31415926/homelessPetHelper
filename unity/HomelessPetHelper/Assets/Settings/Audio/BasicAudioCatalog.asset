@@ -104,3 +104,31 @@ MonoBehaviour:
     _maxVoices: 1
     _minIntervalSeconds: 0.12
     _loop: 0
+  - _id: siege.fish-step
+    _channel: 2
+    _clip: {fileID: 8300000, guid: df7bf627f12b488bbcc7782df485d08b, type: 3}
+    _gain: 0.34
+    _maxVoices: 1
+    _minIntervalSeconds: 0.16
+    _loop: 0
+  - _id: siege.fish-thrust-rise
+    _channel: 2
+    _clip: {fileID: 8300000, guid: f9c910706c1e45dd9c45bc69f0a73ca4, type: 3}
+    _gain: 0.52
+    _maxVoices: 1
+    _minIntervalSeconds: 0.12
+    _loop: 0
+  - _id: siege.fish-thrust-hit
+    _channel: 2
+    _clip: {fileID: 8300000, guid: 5add00d94ff14c3397a1d9ecee17ca95, type: 3}
+    _gain: 0.66
+    _maxVoices: 2
+    _minIntervalSeconds: 0.06
+    _loop: 0
+  - _id: siege.fish-thrust-finisher
+    _channel: 2
+    _clip: {fileID: 8300000, guid: f8651ed659d14d1394c2e249027aba79, type: 3}
+    _gain: 0.80
+    _maxVoices: 1
+    _minIntervalSeconds: 0.12
+    _loop: 0

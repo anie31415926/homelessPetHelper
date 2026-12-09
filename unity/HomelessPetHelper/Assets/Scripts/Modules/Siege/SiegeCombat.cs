@@ -12,9 +12,7 @@ namespace HomelessPetHelper.Modules.Siege
             s.Zones.RemoveAll(x => x.UntilMs <= s.ElapsedMs);
             SiegeAnimalCasting.Advance(s, c, continuous);
             SiegeRepair.AdvanceWork(s, c);
-            Cover(s, c);
-            BraceAllies(s, c);
-            SiegeUnitAbilities.MendAllies(s, c);
+            SiegeUnitBehaviors.Advance(s, c);
             Move(s, c);
             SiegeDefenses.Advance(s, c);
             SiegeGuard.AdvanceEffect(s, c);
@@ -41,62 +39,13 @@ namespace HomelessPetHelper.Modules.Siege
             s.Stats.Lost += s.Troops.RemoveAll(x => x.Hp <= 0);
         }
 
-        private static void BraceAllies(SiegeState s, SiegeCatalog c)
-        {
-            foreach (var unit in s.Troops)
-            {
-                var d = c.Unit(unit.DefinitionId);
-                if (unit.Hp <= 0 || unit.IsCarried || d.Ability != "braceAura" || unit.AbilityCharges <= 0
-                    || unit.TransitRemainingMs > 0)
-                    continue;
-                var targets = s.Troops.Where(x => x.Id != unit.Id && x.Hp > 0 && !x.IsCarried && x.Brace == 0
-                    && s.ElapsedMs >= x.BraceReadyMs && x.TransitRemainingMs == 0
-                    && SiegeEntities.Position(c, unit).Distance(SiegeEntities.Position(c, x)) <= d.AbilityRadius)
-                    .OrderBy(x => SiegeEntities.Position(c, unit).Distance(SiegeEntities.Position(c, x)))
-                    .ThenBy(x => x.Id).Take(d.AuraTargets).ToArray();
-                if (targets.Length == 0)
-                    continue;
-                unit.AbilityCharges--;
-                foreach (var target in targets)
-                {
-                    target.Brace = 1;
-                    target.BraceRearmMs = d.AuraRearmMs;
-                    s.EmitEffect(kind: "brace",
-                        from: SiegeEntities.Position(c, unit),
-                        to: SiegeEntities.Position(c, target),
-                        startMs: s.ElapsedMs,
-                        untilMs: s.ElapsedMs + 500);
-                }
-                SiegeEntities.Record(s, c, "event.braced");
-            }
-        }
-
-        private static void Cover(SiegeState s, SiegeCatalog c)
-        {
-            foreach (var unit in s.Troops)
-            {
-                var d = c.Unit(unit.DefinitionId);
-                if (d.Ability != "aura" || unit.IsCarried || unit.TransitRemainingMs > 0
-                    || s.ElapsedMs < unit.NextAuraMs)
-                    continue;
-                foreach (var ally in s.Troops)
-                    if (
-                        ally.Id != unit.Id
-                        && !ally.IsCarried
-                        && SiegeEntities.Position(c, unit).Distance(SiegeEntities.Position(c, ally)) <= d.AbilityRadius
-                    )
-                        ally.Shield = 1;
-                unit.NextAuraMs = s.ElapsedMs + d.AbilityPeriodMs;
-            }
-        }
-
         private static void Move(SiegeState s, SiegeCatalog c)
         {
             foreach (var unit in s.Troops)
             {
                 unit.FishAttackAim = null;
                 if (unit.Hp <= 0 || unit.IsCarried || unit.CarriedUntilMs == s.ElapsedMs
-                    || unit.HeldUntilMs > s.ElapsedMs)
+                    || unit.HeldUntilMs > s.ElapsedMs || unit.MovementLocked)
                     continue;
                 if (unit.TransitRemainingMs > 0)
                 {
@@ -109,8 +58,9 @@ namespace HomelessPetHelper.Modules.Siege
                 Tower target = null;
                 double nearest = double.PositiveInfinity;
                 var position = SiegeEntities.Position(c, unit);
-                bool fish = s.Realtime && unit.DefinitionId == "fish";
-                double lookAhead = fish ? d.Speed * Unit.FishWindupMs / 1000 : 0;
+                int windup = WindupMs(s, d);
+                bool telegraph = windup > 0;
+                double lookAhead = telegraph ? d.Speed * windup / 1000 : 0;
                 Tower approaching = null;
                 double nearestApproach = double.PositiveInfinity;
                 foreach (var candidate in s.Defenses)
@@ -122,7 +72,7 @@ namespace HomelessPetHelper.Modules.Siege
                         separation = position.Distance(SiegeGeometry.Position(c, candidate));
                         if (separation > d.Reach)
                         {
-                            if (fish && separation <= d.Reach + lookAhead && separation < nearestApproach)
+                            if (telegraph && separation <= d.Reach + lookAhead && separation < nearestApproach)
                             {
                                 approaching = candidate;
                                 nearestApproach = separation;
@@ -141,8 +91,8 @@ namespace HomelessPetHelper.Modules.Siege
                 if (s.Realtime)
                 {
                     MoveRealtime(s, c, unit, target, position);
-                    if (fish && target != null)
-                        PreviewFishAttack(s, c, unit, target, unit.NextAttackMs - s.ElapsedMs);
+                    if (telegraph && target != null)
+                        PreviewAttack(s, c, unit, target, unit.NextAttackMs - s.ElapsedMs);
                     else if (approaching != null)
                     {
                         var aim = SiegeGeometry.Position(c, approaching);
@@ -151,8 +101,8 @@ namespace HomelessPetHelper.Modules.Siege
                         if (closing > .001)
                         {
                             double eta = (Math.Ceiling(Math.Max(0, gap - d.Reach) / closing) + 1) * c.Rules.StepMs;
-                            if (eta <= Unit.FishWindupMs)
-                                PreviewFishAttack(s, c, unit, approaching,
+                            if (eta <= windup)
+                                PreviewAttack(s, c, unit, approaching,
                                     Math.Max((int)eta, unit.NextAttackMs - s.ElapsedMs));
                         }
                     }
@@ -185,9 +135,14 @@ namespace HomelessPetHelper.Modules.Siege
             s.Troops.RemoveAll(x => x.Arrived);
         }
 
-        private static void PreviewFishAttack(SiegeState s, SiegeCatalog c, Unit unit, Tower tower, int remaining)
+        // Only a unit whose definition asks for a wind-up telegraphs its next hit, so the view can stage the
+        // leap and the aim marker. No unit id is named here; the behaviour is pure definition data.
+        private static int WindupMs(SiegeState s, SiegeUnitDefinition d) =>
+            s.Realtime ? Math.Max(0, d.AttackWindupMs) : 0;
+
+        private static void PreviewAttack(SiegeState s, SiegeCatalog c, Unit unit, Tower tower, int remaining)
         {
-            if (remaining <= 0 || remaining > Unit.FishWindupMs) return;
+            if (remaining <= 0 || remaining > unit.WindupMs) return;
             unit.FishAttackAim = SiegeGeometry.Position(c, tower);
             unit.FishAttackInMs = remaining;
         }
@@ -233,26 +188,35 @@ namespace HomelessPetHelper.Modules.Siege
         private static void AttackTower(SiegeState s, SiegeCatalog c, Unit unit, Tower tower)
         {
             var d = c.Unit(unit.DefinitionId);
-            if (d.Ability == "burst" && !unit.BurstUsed)
+            var burst = d.Model.Additional?.Action as SiegeUnitBehaviorSet.BurstAction;
+            var burstState = burst == null ? null : unit.AdditionalState;
+            if (burst != null && !burstState.Used)
             {
-                unit.BurstUsed = true;
-                unit.BurstTowerId = tower.Id;
-                unit.BurstHitsLeft = d.BurstHits;
-                unit.BurstCooldownMs = s.ElapsedMs + d.AttackMs;
+                burstState.Used = true;
+                burstState.TargetId = tower.Id;
+                burstState.RemainingRepeats = burst.Hits;
+                burstState.CooldownUntilMs = s.ElapsedMs + d.Attack.IntervalMs;
             }
-            tower.Hp -= d.Damage + SiegeUnitAbilities.OnTowerHit(s, c, unit, tower, d);
-            if (unit.BurstHitsLeft > 0)
-                unit.BurstHitsLeft--;
-            unit.NextAttackMs = s.ElapsedMs + (unit.BurstHitsLeft > 0 ? d.BurstIntervalMs : d.AttackMs);
-            bool fish = s.Realtime && unit.DefinitionId == "fish";
+            tower.Hp -= d.Attack.Damage + SiegeUnitBehaviors.OnTowerHit(s, c, unit, tower);
+            if (burstState != null && burstState.RemainingRepeats > 0)
+                burstState.RemainingRepeats--;
+            unit.NextAttackMs = s.ElapsedMs + (burstState != null && burstState.RemainingRepeats > 0
+                ? burst.IntervalMs
+                : d.Attack.IntervalMs);
+            bool wave = s.Realtime && d.Attack.WindupMs > 0;
             var hit = s.EmitEffect(kind: EffectKind.UnitShot,
                 from: SiegeEntities.Position(c, unit),
                 to: SiegeGeometry.Position(c, tower),
-                untilMs: s.ElapsedMs + (fish ? 300 : 160),
+                untilMs: s.ElapsedMs + (wave ? 300 : 160),
                 startMs: s.ElapsedMs, visual: d.Icon, unitId: unit.Id);
-            if (fish) hit.TowerId = tower.Id;
+            if (wave) hit.TowerId = tower.Id;
             if (tower.Hp > 0)
                 return;
+            DestroyTower(s, c, tower);
+        }
+
+        internal static void DestroyTower(SiegeState s, SiegeCatalog c, Tower tower)
+        {
             tower.Status = TowerStatus.Destroyed;
             if (s.Realtime)
                 s.EmitEffect(EffectKind.TowerLost, SiegeGeometry.Position(c, tower), s.ElapsedMs + 380,

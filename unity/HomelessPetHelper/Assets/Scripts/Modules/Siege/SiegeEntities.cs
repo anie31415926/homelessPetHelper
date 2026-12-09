@@ -13,12 +13,18 @@ namespace HomelessPetHelper.Modules.Siege
                 DefinitionId = definition.Id,
                 LaneId = lane,
                 Hp = definition.Hp,
+                WindupMs = Math.Max(0, definition.AttackWindupMs),
                 NextAttackMs = s.ElapsedMs,
-                NextAuraMs = s.ElapsedMs,
-                Brace = definition.Ability == "brace" || definition.Ability == "braceAura" ? 1 : 0,
-                AbilityCharges = definition.Ability == "braceAura" ? 1 : definition.AbilityCharges,
-                Reroutes = definition.Ability == "reroute" ? 1 : 0,
+                Brace = definition.Behaviors.Any(x =>
+                    x.Action is SiegeUnitBehaviorSet.BraceAction brace && brace.GrantsSelf) ? 1 : 0,
             };
+            foreach (var behavior in definition.Behaviors)
+            {
+                var state = unit.State(behavior.Id);
+                state.NextReadyMs = s.ElapsedMs;
+                state.Charges = behavior.Charges;
+                state.MovementLocked = behavior.Cast.LockMovement;
+            }
             s.Troops.Add(unit);
             return unit;
         }

@@ -241,7 +241,7 @@ namespace HomelessPetHelper.Modules.Siege
                     "unit numbers"
                 );
                 Require(new[] { "none", "aura", "brace", "reroute", "burst", "braceAura",
-                    "mend", "interfere", "impact" }.Contains(u.ability), "ability");
+                    "mend", "interfere", "impact", SiegeUnitBehaviorSet.Thrust }.Contains(u.ability), "ability");
                 Require(!string.IsNullOrWhiteSpace(u.nameKey) && !string.IsNullOrWhiteSpace(u.detailKey), "unit text");
                 Require(
                     string.IsNullOrEmpty(u.upgradeId)

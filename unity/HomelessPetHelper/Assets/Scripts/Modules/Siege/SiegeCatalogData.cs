@@ -96,6 +96,13 @@ namespace HomelessPetHelper.Modules.Siege
             public double abilityPower;
             public int abilityCharges;
             public int abilityCooldownMs;
+            public int attackWindupMs;
+            public int skillCooldownMs;
+            public int skillLeadMs;
+            public int skillHits;
+            public int skillIntervalMs;
+            public double skillRange;
+            public double skillDamage;
         }
 
         [Serializable]
@@ -300,62 +307,6 @@ namespace HomelessPetHelper.Modules.Siege
             MaxTroops = data.maxTroops;
             DeploymentFraction = data.deploymentFraction;
             DefenseGridSize = data.defenseGridSize;
-        }
-    }
-
-    public sealed class SiegeUnitDefinition
-    {
-        public string Id { get; }
-        public string NameKey { get; }
-        public string DetailKey { get; }
-        public string Icon { get; }
-        public int Cost { get; }
-        public double Speed { get; }
-        public double Hp { get; }
-        public double Damage { get; }
-        public int AttackMs { get; }
-        public double Reach { get; }
-        public double Gain { get; }
-        public string Ability { get; }
-        public double AbilityRadius { get; }
-        public int AbilityPeriodMs { get; }
-        public string UpgradeId { get; }
-        public bool Bag { get; }
-        public int BurstHits { get; }
-        public int BurstIntervalMs { get; }
-        public int AuraTargets { get; }
-        public int AuraRearmMs { get; }
-        public int MergeCount { get; }
-        public double AbilityPower { get; }
-        public int AbilityCharges { get; }
-        public int AbilityCooldownMs { get; }
-
-        internal SiegeUnitDefinition(SiegeCatalogData.UnitDto data)
-        {
-            Id = data.id;
-            NameKey = data.nameKey;
-            DetailKey = data.detailKey;
-            Icon = data.icon;
-            Cost = data.cost;
-            Speed = data.speed;
-            Hp = data.hp;
-            Damage = data.damage;
-            AttackMs = data.attackMs;
-            Reach = data.reach;
-            Gain = data.gain;
-            Ability = data.ability;
-            AbilityRadius = data.abilityRadius;
-            AbilityPeriodMs = data.abilityPeriodMs;
-            UpgradeId = data.upgradeId;
-            Bag = data.bag;
-            BurstHits = data.burstHits;
-            BurstIntervalMs = data.burstIntervalMs;
-            AuraTargets = data.auraTargets;
-            AuraRearmMs = data.auraRearmMs;
-            MergeCount = data.mergeCount;
-            AbilityPower = data.abilityPower;
-            AbilityCharges = data.abilityCharges;
-            AbilityCooldownMs = data.abilityCooldownMs;
         }
     }
 

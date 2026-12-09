@@ -18,7 +18,7 @@ export function validateContent(source, text) {
     for (const key of ['units', 'towers', 'encounters']) unique(source[key], key);
     const units = new Map(source.units.map(x => [x.id, x]));
     const towers = new Map(source.towers.map(x => [x.id, x]));
-    const abilities = new Set(['none', 'aura', 'brace', 'reroute', 'burst', 'braceAura']);
+    const abilities = new Set(['none', 'aura', 'brace', 'reroute', 'burst', 'braceAura', 'thrust']);
     for (const u of source.units) {
         require(abilities.has(u.ability) && u.bag === false, `unit ${u.id}`);
         require(text[u.nameKey] && text[u.detailKey], `unit text ${u.id}`);
@@ -33,6 +33,13 @@ export function validateContent(source, text) {
         if (u.ability === 'braceAura') require(u.abilityRadius > 0 && u.auraTargets > 0
             && u.auraTargets <= 4 && Number.isInteger(u.auraTargets)
             && Number.isInteger(u.auraRearmMs) && u.auraRearmMs > 0, `braceAura ${u.id}`);
+        if (u.ability === 'thrust') require(Number.isInteger(u.skillCooldownMs) && u.skillCooldownMs > 0
+            && Number.isInteger(u.skillLeadMs) && u.skillLeadMs >= 0
+            && Number.isInteger(u.skillHits) && u.skillHits >= 2
+            && Number.isInteger(u.skillIntervalMs) && u.skillIntervalMs > 0
+            && Number.isInteger(u.attackWindupMs) && u.attackWindupMs >= 0
+            && Number.isFinite(u.skillRange) && u.skillRange > 0
+            && Number.isFinite(u.skillDamage) && u.skillDamage > 0, `thrust ${u.id}`);
     }
     for (const t of source.towers) {
         require(text[t.nameKey] && ['single', 'slow', 'push'].includes(t.attack), `tower ${t.id}`);

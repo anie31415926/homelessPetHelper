@@ -347,9 +347,16 @@
         "attackMs": 1000,
         "reach": 30,
         "gain": 10,
-        "ability": "none",
+        "ability": "thrust",
+        "attackWindupMs": 160,
         "abilityRadius": 0,
         "abilityPeriodMs": 0,
+        "skillCooldownMs": 6000,
+        "skillLeadMs": 240,
+        "skillHits": 3,
+        "skillIntervalMs": 140,
+        "skillRange": 44,
+        "skillDamage": 1.2,
         "upgradeId": "bouquet",
         "bag": false
       },
@@ -611,9 +618,16 @@
         "attackMs": 1000,
         "reach": 30,
         "gain": 10,
-        "ability": "none",
+        "ability": "thrust",
+        "attackWindupMs": 160,
         "abilityRadius": 0,
         "abilityPeriodMs": 0,
+        "skillCooldownMs": 6000,
+        "skillLeadMs": 240,
+        "skillHits": 3,
+        "skillIntervalMs": 140,
+        "skillRange": 44,
+        "skillDamage": 1.2,
         "upgradeId": "bouquet",
         "bag": false,
         "mergeCount": 2
@@ -679,8 +693,15 @@
         "reach": 30,
         "gain": 5,
         "ability": "interfere",
+        "attackWindupMs": 160,
         "abilityRadius": 0,
         "abilityPeriodMs": 1300,
+        "skillCooldownMs": 6000,
+        "skillLeadMs": 240,
+        "skillHits": 3,
+        "skillIntervalMs": 140,
+        "skillRange": 44,
+        "skillDamage": 1.2,
         "upgradeId": null,
         "bag": false,
         "abilityCharges": 1,
@@ -727,8 +748,15 @@
         "reach": 30,
         "gain": 10,
         "ability": "impact",
+        "attackWindupMs": 160,
         "abilityRadius": 0,
         "abilityPeriodMs": 0,
+        "skillCooldownMs": 6000,
+        "skillLeadMs": 240,
+        "skillHits": 3,
+        "skillIntervalMs": 140,
+        "skillRange": 44,
+        "skillDamage": 1.2,
         "upgradeId": null,
         "bag": false,
         "abilityPower": 6,
@@ -1363,6 +1391,18 @@
         "value": "时间到了，本次未完成。"
       },
       {
+        "key": "game.resultTitle",
+        "value": "救助成功"
+      },
+      {
+        "key": "game.resultMessage",
+        "value": "它愿意靠近你了，可以安全回站。"
+      },
+      {
+        "key": "game.resultReturn",
+        "value": "回救助站"
+      },
+      {
         "key": "game.transport",
         "value": "安全转运回站"
       },
@@ -1703,6 +1743,10 @@
         "value": "一次展开稳绳"
       },
       {
+        "key": "unity.thrust",
+        "value": "咸鱼突刺三连"
+      },
+      {
         "key": "unity.dogGuard",
         "value": "鼻顶守门"
       },
@@ -1823,6 +1867,10 @@
         "value": "资源随时间恢复。拖牌到己方范围内，松手立即部署。对手消耗资源部署防守单位，位置不能重叠。菜单可暂停。"
       },
       {
+        "key": "field.merge",
+        "value": "合体"
+      },
+      {
         "key": "field.reroute",
         "value": "改道"
       },
@@ -1843,6 +1891,14 @@
         "value": "继续"
       },
       {
+        "key": "field.lane.treehouse.direct",
+        "value": "楼梯近路"
+      },
+      {
+        "key": "field.lane.treehouse.detour",
+        "value": "右侧绕路"
+      },
+      {
         "key": "field.lane.top",
         "value": "左侧花径"
       },
@@ -1857,6 +1913,10 @@
       {
         "key": "field.menu",
         "value": "玩法 / 暂停"
+      },
+      {
+        "key": "field.treehouse.time",
+        "value": "{0:0}秒"
       },
       {
         "key": "field.compactStatus",
