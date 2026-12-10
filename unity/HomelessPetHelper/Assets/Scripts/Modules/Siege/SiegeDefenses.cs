@@ -59,7 +59,10 @@ namespace HomelessPetHelper.Modules.Siege
                 SiegeEntities.Record(s, c, "event.slow");
             }
             else
+            {
                 SiegeEntities.Hit(target, d.Damage);
+                SiegeUnitBehaviors.OnUnitDamaged(s, c, target);
+            }
             s.EmitEffect(kind: EffectKind.TowerShot,
                 from: point,
                 to: destination,
@@ -74,9 +77,14 @@ namespace HomelessPetHelper.Modules.Siege
             tower.WindingUp = false;
             tower.NextShotMs = s.ElapsedMs + d.PeriodMs;
             foreach (var unit in s.Troops)
+            {
                 if (unit.Hp > 0 && !unit.IsCarried
                     && SiegeEntities.Position(c, unit).Distance(tower.LockedPoint) <= d.Radius)
+                {
                     SiegeEntities.Hit(unit, d.Damage, d.Push, s.ElapsedMs);
+                    SiegeUnitBehaviors.OnUnitDamaged(s, c, unit);
+                }
+            }
             s.EmitEffect(kind: "push",
                 from: tower.LockedPoint,
                 radius: d.Radius,

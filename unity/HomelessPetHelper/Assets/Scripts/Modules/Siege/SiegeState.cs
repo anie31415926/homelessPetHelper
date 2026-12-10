@@ -390,6 +390,7 @@ namespace HomelessPetHelper.Modules.Siege
             public SiegePoint LockedPoint { get; internal set; }
             internal int NextShotMs, InterferenceReadyMs;
             public int NextAttackAtMs => NextShotMs;
+            public int InterferenceReadyAtMs => InterferenceReadyMs;
 
             internal void CopyTo(Tower target)
             {

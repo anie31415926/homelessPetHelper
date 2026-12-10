@@ -81,6 +81,35 @@ namespace HomelessPetHelper.Modules.Siege
             }
         }
 
+        internal static void OnUnitDamaged(SiegeState state, SiegeCatalog catalog, Unit unit)
+        {
+            if (unit.Hp <= 0 || unit.IsCarried) return;
+            var definition = catalog.Unit(unit.DefinitionId);
+            var behavior = definition.Model.Additional;
+            if (behavior == null || behavior.Trigger != SiegeUnitBehaviorSet.TriggerKind.OnDamaged) return;
+            var runtime = unit.State(behavior.Id);
+            if (state.ElapsedMs < runtime.NextReadyMs) return;
+            if (behavior.Charges > 0 && runtime.Charges <= 0) return;
+            if (behavior.Action is not SiegeUnitBehaviorSet.InterfereAction interfere) return;
+            var tower = Target(state, catalog, unit, behavior);
+            if (tower == null || tower.WindingUp || tower.InterferenceReadyMs > state.ElapsedMs
+                || tower.Status != TowerStatus.Active) return;
+            if (behavior.Charges > 0) runtime.Charges--;
+            runtime.NextReadyMs = state.ElapsedMs + behavior.IntervalMs;
+            tower.NextShotMs = Math.Max(tower.NextShotMs, state.ElapsedMs) + interfere.DelayMs;
+            tower.InterferenceReadyMs = state.ElapsedMs + interfere.CooldownMs;
+            var effect = state.EmitEffect(kind: EffectKind.UnitSkillHit,
+                from: SiegeEntities.Position(catalog, unit),
+                to: SiegeGeometry.Position(catalog, tower),
+                untilMs: state.ElapsedMs + 280,
+                startMs: state.ElapsedMs,
+                visual: definition.Icon,
+                unitId: unit.Id);
+            effect.Shot = "ring";
+            effect.TowerId = tower.Id;
+            SiegeEntities.Record(state, catalog, "event.squeak");
+        }
+
         private static void Cover(SiegeState state, SiegeCatalog catalog, Unit unit, Behavior behavior, Runtime runtime)
         {
             if (unit.IsCarried || unit.TransitRemainingMs > 0 || state.ElapsedMs < runtime.NextReadyMs) return;

@@ -14,6 +14,7 @@ namespace HomelessPetHelper.Modules.Siege
         public const string BasicAttackId = "basicAttack";
         public const string Thrust = "thrust";
         public const string Warp = "warp";
+        public const string Squeak = "squeak";
 
         public BodyDefinition Body { get; }
         public AttackDefinition Attack { get; }
@@ -109,6 +110,14 @@ namespace HomelessPetHelper.Modules.Siege
                         CastDefinition.None,
                         new WarpAction(data.skillDistance),
                         0
+                    );
+                case Squeak:
+                    return new BehaviorDefinition(
+                        data.ability, data.ability, TriggerKind.OnDamaged, data.skillCooldownMs, true,
+                        new TargetingDefinition(TargetMode.NearestEnemy, data.skillRange, 1),
+                        CastDefinition.None,
+                        new InterfereAction(data.abilityPeriodMs, data.abilityCooldownMs),
+                        data.abilityCharges
                     );
                 default:
                     throw new ArgumentException("Unknown unit behavior: " + data.ability);
@@ -341,6 +350,7 @@ namespace HomelessPetHelper.Modules.Siege
             Interval,
             OnSpawn,
             OnHit,
+            OnDamaged,
             Manual,
         }
 

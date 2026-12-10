@@ -608,6 +608,32 @@
       "abilityPeriodMs": 0,
       "upgradeId": null,
       "bag": false
+    },
+    {
+      "burstHits": 0,
+      "burstIntervalMs": 0,
+      "auraTargets": 0,
+      "auraRearmMs": 0,
+      "id": "duck",
+      "nameKey": "unit.duck",
+      "detailKey": "detail.duck",
+      "icon": "duck",
+      "cost": 2,
+      "speed": 24,
+      "hp": 8,
+      "damage": 1,
+      "attackMs": 1100,
+      "reach": 26,
+      "gain": 9,
+      "ability": "squeak",
+      "attackWindupMs": 140,
+      "abilityRadius": 0,
+      "abilityPeriodMs": 1400,
+      "abilityCooldownMs": 6500,
+      "skillCooldownMs": 3500,
+      "skillRange": 48,
+      "upgradeId": null,
+      "bag": false
     }
   ],
   "towerTypes": [

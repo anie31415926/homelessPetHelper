@@ -26,7 +26,10 @@ namespace HomelessPetHelper.Modules.Siege
             var cast = s.AnimalState.Cast;
             foreach (var unit in s.Troops)
                 if (unit.Hp > 0 && SiegeEntities.Position(c, unit).Distance(cast.Point) <= cast.Radius)
+                {
                     SiegeEntities.Hit(unit, c.Rules.SweepDamage, c.Rules.SweepPush, s.ElapsedMs);
+                    SiegeUnitBehaviors.OnUnitDamaged(s, c, unit);
+                }
             s.EmitEffect(kind: "sweep",
                 from: cast.Point,
                 radius: cast.Radius,

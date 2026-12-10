@@ -615,6 +615,32 @@
         "burstIntervalMs": 0,
         "auraTargets": 0,
         "auraRearmMs": 0,
+        "id": "duck",
+        "nameKey": "unit.duck",
+        "detailKey": "detail.duck",
+        "icon": "duck",
+        "cost": 2,
+        "speed": 24,
+        "hp": 8,
+        "damage": 1,
+        "attackMs": 1100,
+        "reach": 26,
+        "gain": 9,
+        "ability": "squeak",
+        "attackWindupMs": 140,
+        "abilityRadius": 0,
+        "abilityPeriodMs": 1400,
+        "abilityCooldownMs": 6500,
+        "skillCooldownMs": 3500,
+        "skillRange": 48,
+        "upgradeId": null,
+        "bag": false
+      },
+      {
+        "burstHits": 0,
+        "burstIntervalMs": 0,
+        "auraTargets": 0,
+        "auraRearmMs": 0,
         "id": "trialFish",
         "nameKey": "unit.fish",
         "detailKey": "detail.trialFish",
@@ -1969,6 +1995,18 @@
       {
         "key": "detail.clip",
         "value": "首次贴塔攻击后，短暂延后下一次射击。不能打断已经蓄力的攻击。"
+      },
+      {
+        "key": "unit.duck",
+        "value": "尖叫橡皮鸭"
+      },
+      {
+        "key": "detail.duck",
+        "value": "耐打前排；每次受击都会发出尖叫，短暂延后附近机关下次出手。"
+      },
+      {
+        "key": "event.squeak",
+        "value": "尖叫橡皮鸭受击发出尖叫，打乱了机关的节奏。"
       },
       {
         "key": "unit.scarf",

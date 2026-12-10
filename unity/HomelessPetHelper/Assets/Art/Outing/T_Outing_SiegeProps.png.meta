@@ -508,6 +508,27 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: duck
+      rect:
+        serializedVersion: 2
+        x: 516
+        y: 4
+        width: 83
+        height: 96
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a7c2e9b1d8f40a3b6c5e1d2f3a4b5c6
+      internalID: 1482930175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     physicsShape: []
     bones: []
@@ -524,6 +545,7 @@ TextureImporter:
       bouquet: 972099759
       bubbles: -1167707386
       disc: 971920400
+      duck: 1482930175
       feather: 1817548290
       fish: 111764842
       kennel: -1713827130

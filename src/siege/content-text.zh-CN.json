@@ -42,5 +42,7 @@
   "event.carryPlan": "狗盯住了一个道具，准备叼回去。",
   "event.carried": "狗轻叼道具，沿原路向后搬运。",
   "event.carryMiss": "没有叼中，也没有换抓其他单位。",
+  "unit.duck": "尖叫橡皮鸭", "detail.duck": "耐打前排；每次受击都会发出尖叫，短暂延后附近机关下次出手。",
+  "event.squeak": "尖叫橡皮鸭受击发出尖叫，打乱了机关的节奏。",
   "event.carryEnd": "道具落地，恢复行动，暂时不会再被抓。"
 }

@@ -66,11 +66,18 @@ namespace HomelessPetHelper.Modules.Siege.UI
             skillRiseCue: "siege.fish-thrust-rise", skillHitCue: "siege.fish-thrust-hit",
             skillFinisherCue: "siege.fish-thrust-finisher");
 
+        private static readonly SiegeUnitSoundProfile Duck = new SiegeUnitSoundProfile(
+            deployCue: "siege.toy-drop", moveCue: "siege.fish-step", moveStride: HopStride,
+            windupCue: null, windupLeadMs: 0, windupRetriggerMs: 0, strikeCue: null,
+            ramCue: "siege.fish-impact", retireCue: "siege.toy-retire",
+            skillHitCue: "siege.fish-thrust-hit");
+
         public static SiegeUnitSoundProfile For(string visual)
         {
             switch (visual)
             {
                 case "fish": return Fish;
+                case "duck": return Duck;
                 default: return Default;
             }
         }
@@ -78,7 +85,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         /// <summary>Every cue id any row can ask for, so a contract test can check them against the catalog.</summary>
         public static IEnumerable<string> CueIds()
         {
-            foreach (var profile in new[] { Default, Fish })
+            foreach (var profile in new[] { Default, Fish, Duck })
             {
                 foreach (string cue in new[] { profile.DeployCue, profile.MoveCue, profile.WindupCue,
                     profile.StrikeCue, profile.RamCue, profile.RetireCue, profile.SkillRiseCue,

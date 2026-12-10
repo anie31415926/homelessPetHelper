@@ -141,7 +141,8 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     track.SkillRise = effect;
                     break;
                 case EffectKind.UnitSkillHit:
-                    if (track.SkillHit1 == 0) track.SkillHit1 = effect.StartMs;
+                    if (effect.Shot == "ring") track.SkillHit1 = effect.StartMs;
+                    else if (track.SkillHit1 == 0) track.SkillHit1 = effect.StartMs;
                     else track.SkillHit2 = effect.StartMs;
                     break;
                 case EffectKind.UnitSkillFinisher: track.SkillFinisherAt = effect.StartMs; break;
@@ -234,6 +235,8 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     angle = wave * .45f; hop = .18f + (wave + 1) * .13f; break;
                 case "bone": case "fish": case "bouquet":
                     angle = wave * .33f; hop = Mathf.Abs(wave) * .28f; break;
+                case "duck":
+                    angle = wave * .28f; hop = Mathf.Abs(wave) * .18f; break;
                 default:
                     angle = wave * .23f; hop = Mathf.Abs(wave) * .14f; break;
             }
@@ -260,6 +263,16 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 angle += jolt * .48f;
                 stretch -= jolt * .2f;
                 tint = Color.Lerp(Color.white, Paper, jolt * .6f);
+            }
+            if (track.SkillHit1 > 0 && now >= track.SkillHit1 && now - track.SkillHit1 < 280)
+            {
+                float q = (now - track.SkillHit1) / 280f;
+                float squash = q < .32f
+                    ? -Mathf.Sin(q / .32f * Mathf.PI) * .28f
+                    : Mathf.Sin((q - .32f) / .68f * Mathf.PI) * .22f;
+                stretch += squash;
+                hop += Mathf.Max(0, squash) * .9f;
+                angle += (q < .32f ? -.22f : .14f) * (1 - q);
             }
             DrawSprite(mesh, palette, visual, center + Vector2.up * (hop * size) + shift, size * stretch, angle,
                 tint);
@@ -559,7 +572,9 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     Chips(mesh, from, Vector2.up * .5f, size * .55f, p, Dust, effect.Sequence, 3);
                     return true;
                 case EffectKind.UnitSkillHit:
-                    DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, false); return true;
+                    if (effect.Shot == "ring") DrawSqueakRing(mesh, from, to, size, now - effect.StartMs);
+                    else DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, false);
+                    return true;
                 case EffectKind.UnitSkillFinisher:
                     DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, true); return true;
                 case EffectKind.UnitWarp:
@@ -655,6 +670,17 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 Quad(mesh, center + d0 * (radius - thickness), center + d1 * (radius - thickness),
                     center + d1 * (radius + thickness), center + d0 * (radius + thickness), color);
             }
+        }
+
+        private static void DrawSqueakRing(VertexHelper mesh, Vector2 from, Vector2 to, float size, int age)
+        {
+            if (age < 0 || age >= 280) return;
+            float p = age / 280f;
+            float fade = 1 - p;
+            var origin = from + Vector2.up * size * .26f;
+            DrawRing(mesh, origin, size * (.42f + 1.25f * p), size * .07f, Fade(FishWave, fade * .88f), 16);
+            DrawRing(mesh, origin, size * (.25f + .85f * p), size * .04f, Fade(BeamCore, fade * .75f), 14);
+            DrawRing(mesh, to, size * (.20f + .55f * p), size * .045f, Fade(FishWave, fade * .72f), 12);
         }
 
         private static void DrawFishWave(VertexHelper mesh, Vector2 from, Vector2 to, float size, int age)

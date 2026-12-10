@@ -34,6 +34,7 @@ namespace HomelessPetHelper.Modules.Siege
                 from: SiegeEntities.Position(c, target),
                 untilMs: s.ElapsedMs + 350);
             SiegeEntities.Hit(target, r.SlapDamage, r.SlapPush, s.ElapsedMs);
+            SiegeUnitBehaviors.OnUnitDamaged(s, c, target);
             a.NextSlapMs = s.ElapsedMs + r.SlapPeriodMs;
         }
     }

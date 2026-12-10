@@ -18,7 +18,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         internal static bool Supports(string visual) => visual == "fish" || visual == "bouquet"
             || visual == "yarn" || visual == "yarnLion" || visual == "feather" || visual == "pinwheel"
             || visual == "bone" || visual == "boneWheel" || visual == "disc" || visual == "triDisc"
-            || visual == "rope" || visual == "ropeOctopus";
+            || visual == "rope" || visual == "ropeOctopus" || visual == "duck";
 
         internal static bool SupportsTower(string visual) => visual == "paper" || visual == "thread"
             || visual == "scratch" || visual == "kennel" || visual == "bubbles" || visual == "slippers";
@@ -132,6 +132,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
                             Mathf.Sin(a + .15f * Mathf.Sin(phase)) * .95f, .16f, RopeColor);
                     }
                     Rope(ref p, 0, 0, .65f, phase); break;
+                case "duck": Duck(ref p, 0, 0, .92f, phase); break;
             }
         }
 
@@ -231,6 +232,20 @@ namespace HomelessPetHelper.Modules.Siege.UI
             q.Line(-1, .5f, 1, -.5f, .22f, RopeColor);
             q.Disc(0, 0, .48f, Ink); q.Disc(0, 0, .37f, RopeColor);
             q.Line(-.18f, -.25f, .18f, .25f, .12f, BoneColor);
+        }
+
+        private static void Duck(ref Paint p, float x, float y, float size, float phase)
+        {
+            var q = p.Child(x, y, size, Mathf.Sin(phase) * .16f);
+            var body = new Color32(250, 214, 78, 255);
+            var beak = new Color32(239, 128, 56, 255);
+            q.Ellipse(-.08f, -.18f, .76f, .52f, Ink);
+            q.Ellipse(-.08f, -.18f, .66f, .42f, body);
+            q.Disc(.26f, .32f, .42f, Ink);
+            q.Disc(.26f, .32f, .33f, body);
+            q.Triangle(.52f, .38f, .96f, .28f, .52f, .16f, beak);
+            q.Disc(.36f, .40f, .07f, Ink);
+            q.Ellipse(-.16f, -.16f, .32f, .17f, BoneColor);
         }
 
         private struct Paint

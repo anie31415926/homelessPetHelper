@@ -1015,6 +1015,18 @@
     {
       "key": "detail.clip",
       "value": "击中机关时可延后一次射击。"
+    },
+    {
+      "key": "unit.duck",
+      "value": "尖叫橡皮鸭"
+    },
+    {
+      "key": "detail.duck",
+      "value": "耐打前排；每次受击都会发出尖叫，短暂延后附近机关下次出手。"
+    },
+    {
+      "key": "event.squeak",
+      "value": "尖叫橡皮鸭受击发出尖叫，打乱了机关的节奏。"
     }
   ]
 }

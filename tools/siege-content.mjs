@@ -18,7 +18,7 @@ export function validateContent(source, text) {
     for (const key of ['units', 'towers', 'encounters']) unique(source[key], key);
     const units = new Map(source.units.map(x => [x.id, x]));
     const towers = new Map(source.towers.map(x => [x.id, x]));
-    const abilities = new Set(['none', 'aura', 'brace', 'reroute', 'burst', 'braceAura', 'thrust', 'warp']);
+    const abilities = new Set(['none', 'aura', 'brace', 'reroute', 'burst', 'braceAura', 'thrust', 'warp', 'squeak']);
     for (const u of source.units) {
         require(abilities.has(u.ability) && u.bag === false, `unit ${u.id}`);
         require(text[u.nameKey] && text[u.detailKey], `unit text ${u.id}`);
@@ -47,6 +47,10 @@ export function validateContent(source, text) {
         if (u.ability === 'warp') require(Number.isInteger(u.skillCooldownMs) && u.skillCooldownMs > 0
             && Number.isFinite(u.skillRange) && u.skillRange > 0
             && Number.isFinite(u.skillDistance) && u.skillDistance > 0, `warp ${u.id}`);
+        if (u.ability === 'squeak') require(Number.isInteger(u.skillCooldownMs) && u.skillCooldownMs > 0
+            && Number.isFinite(u.skillRange) && u.skillRange > 0
+            && Number.isInteger(u.abilityPeriodMs) && u.abilityPeriodMs > 0
+            && Number.isInteger(u.abilityCooldownMs) && u.abilityCooldownMs > 0, `squeak ${u.id}`);
     }
     for (const t of source.towers) {
         require(text[t.nameKey] && ['single', 'slow', 'push'].includes(t.attack), `tower ${t.id}`);

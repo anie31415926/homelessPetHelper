@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "task": "docs/协作任务/20261210-尖叫橡皮鸭单位-gemini.md",
+  "sessionId": "gemini-c_12f9eddfad291fa7",
+  "phase": "delivery",
+  "readAt": "2026-12-10T12:26:07.208Z",
+  "writePaths": [
+    "docs/协作任务/20261210-尖叫橡皮鸭单位-gemini.md",
+    "docs/协作执行记录/20261210-尖叫橡皮鸭单位-gemini/",
+    "docs/逆塔防单位行为模型.md",
+    "src/siege/content-text.zh-CN.json",
+    "src/siege/content.json",
+    "test-results/unity/",
+    "tools/siege-content.mjs",
+    "unity/HomelessPetHelper/Assets/Scripts/Modules/Siege/",
+    "unity/HomelessPetHelper/Assets/Settings/Siege/",
+    "unity/HomelessPetHelper/Assets/Tests/Siege/"
+  ],
+  "contextDigest": "84d882c08c373fee372b61ee1104c36bf3c697421afa3ab7a56a75294ff87915",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "7a302b9c6703258e095a8036c355bf78e605a2a61799187e61a949344c4251cc"
+    },
+    {
+      "path": "docs/协作任务/20261120-协作同步-01a1f74d.md",
+      "sha256": "71cf5198b8a23f1e875d8dd793c4d0427002fe0db6b3874d926d7b46b71aa896"
+    },
+    {
+      "path": "docs/协作任务/20261126-世界天气调度-38456717.md",
+      "sha256": "277ae640d328d6fecceb7e2b2156f423c81780a3c628a19660559a995a2fe2c9"
+    },
+    {
+      "path": "docs/协作任务/20261126-开始界面按钮排版-38455757.md",
+      "sha256": "66e736e3bc754568ceec4d630181e4a51d0f94d9745b84b6bdeeb3028d5fa3c1"
+    },
+    {
+      "path": "docs/协作任务/20261126-站内菜单改版-38456717.md",
+      "sha256": "9ceb8d14a7ee461f259f76f3073c0a479f014f1eadf3c13deca925cbc592a0bf"
+    },
+    {
+      "path": "docs/协作任务/20261126-站内返回主界面与存档菜单-38455757.md",
+      "sha256": "78c2111716343feda8b3f3544cd27b696db09a5f0ec245f1500357989f535f34"
+    },
+    {
+      "path": "docs/协作任务/20261128-孤儿资产清理-38457039.md",
+      "sha256": "04c51bef8d4c5300f4209fa17c525b00416345d0f36ddaab20e3f3dc8398ef4c"
+    },
+    {
+      "path": "docs/协作任务/20261208-单位音效档案-38459110.md",
+      "sha256": "c9a22323d2aac5cbaddca40e9dbfbc13c1d45097e3409cd2432be60fa9399d8b"
+    },
+    {
+      "path": "docs/协作任务/20261208-咸鱼突刺底层-38459110.md",
+      "sha256": "7804a841ef7129f549ca5dc31b136d453f87d51520cf6aa8fffe575ceef247bf"
+    },
+    {
+      "path": "docs/协作任务/20261209-单位行为模型-38459110.md",
+      "sha256": "3a1bbf094e2708125948ef6705306c4c5f72f65b150cf9b2ca331912e0e4280c"
+    },
+    {
+      "path": "docs/协作任务/20261210-尖叫橡皮鸭单位-gemini.md",
+      "sha256": "671600d418f2dfe72b34d6a2a0e4746413c5305a8f371f38a3a9ec352d926b71"
+    },
+    {
+      "path": "docs/协作任务/README.md",
+      "sha256": "e5b9cd026728a496256f996a1f5f7d4af12cd64197ad490103dfc7a3447f797a"
+    },
+    {
+      "path": "docs/协作执行记录/README.md",
+      "sha256": "0619952fe9e7e45785ac7ac81c26a630ae4ecd4d3867dfc7e9412565752faaae"
+    },
+    {
+      "path": "docs/当前协作状态.md",
+      "sha256": "74fd2181fe9a49c9d81bd24445d6432d800135e3226f60b6ae3e57b2b3a27af5"
+    }
+  ]
+}
