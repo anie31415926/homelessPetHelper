@@ -21,7 +21,7 @@ namespace HomelessPetHelper.Modules.Siege
 
         private SiegeUnitBehaviorSet(SiegeCatalogData.UnitDto data)
         {
-            Body = new BodyDefinition(data.hp, data.speed);
+            Body = new BodyDefinition(data.hp, data.speed, data.moveStyle);
             var basic = new BehaviorDefinition(
                 BasicAttackId,
                 "attack",
@@ -30,7 +30,7 @@ namespace HomelessPetHelper.Modules.Siege
                 true,
                 new TargetingDefinition(TargetMode.NearestEnemy, data.reach, 1),
                 new CastDefinition(data.attackWindupMs, false),
-                new DamageAction(data.damage, 1, 0, DeliveryKind.Direct),
+                new DamageAction(data.damage, 1, 0, BasicAttackDelivery(data)),
                 0
             );
             Attack = new AttackDefinition(basic);
@@ -41,6 +41,10 @@ namespace HomelessPetHelper.Modules.Siege
         }
 
         internal static SiegeUnitBehaviorSet FromLegacy(SiegeCatalogData.UnitDto data) => new(data);
+
+        // Delivery is rule data, not presentation: a beam still lands on the same tick, so only the form changes.
+        private static DeliveryKind BasicAttackDelivery(SiegeCatalogData.UnitDto data) =>
+            data.attackForm == "beam" ? DeliveryKind.Beam : DeliveryKind.Direct;
 
         private static BehaviorDefinition CreateAdditional(SiegeCatalogData.UnitDto data)
         {
@@ -131,13 +135,19 @@ namespace HomelessPetHelper.Modules.Siege
 
         public sealed class BodyDefinition
         {
+            public const string Walk = "walk";
+            public const string Float = "float";
+
             public double MaxHp { get; }
             public double MoveSpeed { get; }
+            /// <summary>How the body occupies the lane; presentation reads it, combat does not.</summary>
+            public string MoveStyle { get; }
 
-            internal BodyDefinition(double maxHp, double moveSpeed)
+            internal BodyDefinition(double maxHp, double moveSpeed, string moveStyle)
             {
                 MaxHp = maxHp;
                 MoveSpeed = moveSpeed;
+                MoveStyle = moveStyle == Float ? Float : Walk;
             }
         }
 
@@ -148,9 +158,12 @@ namespace HomelessPetHelper.Modules.Siege
 
             internal AttackDefinition(BehaviorDefinition behavior) => _behavior = behavior;
 
-            public string Form => ((DamageAction)_behavior.Action).Delivery == DeliveryKind.Direct
-                ? "melee"
-                : "thrown";
+            public string Form => ((DamageAction)_behavior.Action).Delivery switch
+            {
+                DeliveryKind.Direct => "melee",
+                DeliveryKind.Beam => "beam",
+                _ => "thrown",
+            };
             public double Damage => ((DamageAction)_behavior.Action).Amount;
             public int IntervalMs => _behavior.IntervalMs;
             public double Range => _behavior.Targeting.Range;
@@ -326,6 +339,7 @@ namespace HomelessPetHelper.Modules.Siege
         {
             Direct,
             Projectile,
+            Beam,
         }
     }
 }

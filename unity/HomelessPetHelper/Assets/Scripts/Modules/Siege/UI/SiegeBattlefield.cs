@@ -620,7 +620,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             if (_state.EncounterId != null)
             {
                 if (StyledCombat)
-                    _presentationMotion.DrawUnit(vh, _spritePalette, unit, d.Icon, point, radius,
+                    _presentationMotion.DrawUnit(vh, _spritePalette, unit, d.Icon, d.MoveStyle, point, radius,
                         PresentationTime, ProjectionScale, TowerRadius);
                 else
                 {

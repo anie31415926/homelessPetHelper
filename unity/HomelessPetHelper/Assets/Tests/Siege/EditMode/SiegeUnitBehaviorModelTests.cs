@@ -51,6 +51,27 @@ namespace HomelessPetHelper.Tests.Siege.EditMode
         }
 
         [Test]
+        public void BeamUnitsKeepInstantDeliveryAndOnlyChangeTheShotForm()
+        {
+            var data = Data();
+            var catalog = new SiegeCatalog(data);
+            var disc = catalog.Unit("disc");
+            Assert.That(disc.Attack.Form, Is.EqualTo("beam"));
+            var damage = (SiegeUnitBehaviorSet.DamageAction)disc.Attack.Behavior.Action;
+            Assert.That(damage.Delivery, Is.EqualTo(SiegeUnitBehaviorSet.DeliveryKind.Beam));
+            Assert.That(disc.Attack.IntervalMs, Is.EqualTo(900));
+            Assert.That(disc.Attack.Range, Is.EqualTo(48));
+            Assert.That(disc.Attack.WindupMs, Is.EqualTo(0));
+            Assert.That(disc.MoveStyle, Is.EqualTo(SiegeUnitBehaviorSet.BodyDefinition.Float));
+            Assert.That(catalog.Unit("fish").MoveStyle, Is.EqualTo(SiegeUnitBehaviorSet.BodyDefinition.Walk));
+            foreach (var legacy in data.units.Concat(data.contentUnits ?? Array.Empty<SiegeCatalogData.UnitDto>()))
+            {
+                if (legacy.id == "disc") continue;
+                Assert.That(catalog.Unit(legacy.id).Attack.Form, Is.EqualTo("melee"), legacy.id);
+            }
+        }
+
+        [Test]
         public void BehaviorSnapshotsKeepAttackAndSkillStatesDetachedFromLiveCombat()
         {
             var data = Data();

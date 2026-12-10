@@ -726,11 +726,11 @@
     },
     {
       "key": "unit.disc",
-      "value": "飞盘"
+      "value": "小飞碟"
     },
     {
       "key": "detail.disc",
-      "value": "拆塔距离较长，但仍在机关射程内，耐久低。"
+      "value": "从盘底打出光束隔空拆塔，射程最远，耐久很低。"
     },
     {
       "key": "unit.triDisc",

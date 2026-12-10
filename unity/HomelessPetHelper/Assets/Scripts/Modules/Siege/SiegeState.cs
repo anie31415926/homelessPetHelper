@@ -512,6 +512,7 @@ namespace HomelessPetHelper.Modules.Siege
             public int UntilMs { get; internal set; }
             public int StartMs { get; internal set; }
             public string Visual { get; internal set; }
+            public string Shot { get; internal set; }
             public int Sequence { get; internal set; }
             public int UnitId { get; internal set; }
             public string TowerId { get; internal set; }
@@ -525,6 +526,7 @@ namespace HomelessPetHelper.Modules.Siege
                 target.UntilMs = UntilMs;
                 target.StartMs = StartMs;
                 target.Visual = Visual;
+                target.Shot = Shot;
                 target.Sequence = Sequence;
                 target.UnitId = UnitId;
                 target.TowerId = TowerId;

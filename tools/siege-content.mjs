@@ -25,6 +25,10 @@ export function validateContent(source, text) {
         for (const key of ['hp', 'speed', 'damage', 'attackMs', 'reach', 'gain'])
             require(Number.isFinite(u[key]) && u[key] > 0, `unit ${u.id}.${key}`);
         require(Number.isInteger(u.cost) && u.cost >= 0, `cost ${u.id}`);
+        if (u.attackForm !== undefined)
+            require(['direct', 'beam'].includes(u.attackForm), `attackForm ${u.id}`);
+        if (u.moveStyle !== undefined)
+            require(['walk', 'float'].includes(u.moveStyle), `moveStyle ${u.id}`);
         require(u.upgradeId === null || units.has(u.upgradeId) && u.upgradeId !== u.id
             && units.get(u.upgradeId).upgradeId === null, `upgrade ${u.id}`);
         if (u.ability === 'aura') require(u.abilityRadius > 0 && u.abilityPeriodMs > 0, `aura ${u.id}`);

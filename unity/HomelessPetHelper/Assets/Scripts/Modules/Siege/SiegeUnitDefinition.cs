@@ -22,6 +22,7 @@ namespace HomelessPetHelper.Modules.Siege
         // Compatibility views for existing callers. Every value below forwards into Model; there is no
         // second copy of a damage, cooldown, range or ability parameter to keep in sync.
         public double Speed => Body.MoveSpeed;
+        public string MoveStyle => Body.MoveStyle;
         public double Hp => Body.MaxHp;
         public double Damage => Attack.Damage;
         public int AttackMs => Attack.IntervalMs;

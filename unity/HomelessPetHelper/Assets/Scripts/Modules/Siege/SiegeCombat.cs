@@ -209,6 +209,7 @@ namespace HomelessPetHelper.Modules.Siege
                 to: SiegeGeometry.Position(c, tower),
                 untilMs: s.ElapsedMs + (wave ? 300 : 160),
                 startMs: s.ElapsedMs, visual: d.Icon, unitId: unit.Id);
+            hit.Shot = d.Attack.Form;
             if (wave) hit.TowerId = tower.Id;
             if (tower.Hp > 0)
                 return;

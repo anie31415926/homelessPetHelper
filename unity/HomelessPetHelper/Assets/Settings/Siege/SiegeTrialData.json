@@ -507,6 +507,8 @@
       "attackMs": 900,
       "reach": 48,
       "gain": 8,
+      "attackForm": "beam",
+      "moveStyle": "float",
       "ability": "none",
       "abilityRadius": 0,
       "abilityPeriodMs": 0,

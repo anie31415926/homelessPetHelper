@@ -18,6 +18,12 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private static readonly Color Dust = new Color32(252, 222, 164, 255);
         private static readonly Color Brush = new Color32(183, 92, 70, 255);
         private static readonly Color FishWave = new Color32(255, 250, 219, 255);
+        // Outer crimson, hot mid ring, white-hot core: the falloff is steep so the beam stays a laser
+        // instead of turning into a soft glow.
+        private static readonly Color BeamHalo = new Color32(150, 20, 12, 255);
+        private static readonly Color BeamOuter = new Color32(198, 32, 18, 255);
+        private static readonly Color BeamMid = new Color32(244, 74, 40, 255);
+        private static readonly Color BeamCore = new Color32(255, 250, 243, 255);
         private readonly Dictionary<int, Track> _tracks = new Dictionary<int, Track>(96);
         private readonly Dictionary<string, Effect> _fishHits = new Dictionary<string, Effect>(24);
         private readonly List<int> _stale = new List<int>(96);
@@ -189,7 +195,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         }
 
         public void DrawUnit(VertexHelper mesh, SceneSpritePalette palette, Unit unit, string visual,
-            Vector2 center, float size, int now, Vector2 projection, float towerSize)
+            string moveStyle, Vector2 center, float size, int now, Vector2 projection, float towerSize)
         {
             if (!_tracks.TryGetValue(unit.Id, out var track)) return;
             size *= 1.12f;
@@ -202,6 +208,11 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 (track.Strike?.TowerId != null || unit.FishAttackAim.HasValue))
             {
                 DrawFishAttack(mesh, palette, unit, center, size, now, projection, towerSize, track);
+                return;
+            }
+            if (moveStyle == SiegeUnitBehaviorSet.BodyDefinition.Float)
+            {
+                DrawFloatingUnit(mesh, palette, visual, unit, center, size, now, track);
                 return;
             }
             bool moving = now - track.MovedAt < MoveGraceMs && unit.HeldUntilMs <= now;
@@ -245,6 +256,47 @@ namespace HomelessPetHelper.Modules.Siege.UI
             }
             DrawSprite(mesh, palette, visual, center + Vector2.up * (hop * size) + shift, size * stretch, angle,
                 tint);
+        }
+
+        // Hovering bodies never touch the lane: a slow vertical breath, a lazy roll and a shallow drift,
+        // so a disc reads as floating instead of stepping.
+        private static void DrawFloatingUnit(VertexHelper mesh, SceneSpritePalette palette, string visual,
+            Unit unit, Vector2 center, float size, int now, Track track)
+        {
+            float clock = now * .001f + unit.Id * 1.7f;
+            float lift = .34f + Mathf.Sin(clock * 1.9f) * .06f;
+            float roll = Mathf.Sin(clock * 1.3f) * .12f;
+            float sway = Mathf.Cos(clock * 1.1f) * .05f;
+            float breath = 1 + Mathf.Sin(clock * 1.6f) * .035f;
+            if (track.Deploy != null)
+            {
+                float p = Progress(track.Deploy, now);
+                lift += (1 - p) * (1 - p) * .7f;
+                breath += Mathf.Sin(p * Mathf.PI * 2) * (1 - p) * .2f;
+            }
+            Vector2 drift = new Vector2(sway * size, 0);
+            if (track.Strike != null)
+            {
+                var strike = track.Strike;
+                var direction = new Vector2((float)(strike.To.X - strike.From.X),
+                    (float)(strike.From.Y - strike.To.Y)).normalized;
+                float kick = Mathf.Sin(Progress(strike, now) * Mathf.PI);
+                drift -= direction * (size * .16f * kick);
+                roll += direction.x * .18f * kick;
+                breath -= kick * .07f;
+            }
+            Color tint = Color.white;
+            if (track.Hit != null)
+            {
+                float hit = Mathf.Clamp01((now - track.Hit.StartMs - TossTravelMs) / 125f);
+                float jolt = Mathf.Sin(hit * Mathf.PI);
+                roll += jolt * .3f;
+                lift -= jolt * .06f;
+                tint = Color.Lerp(Color.white, Paper, jolt * .5f);
+            }
+            DrawShadow(mesh, center + Vector2.down * size * .54f, size * .9f, lift + .25f);
+            DrawSprite(mesh, palette, visual, center + Vector2.up * (lift * size) + drift,
+                size * breath, roll, tint);
         }
 
         public void DrawTower(VertexHelper mesh, SceneSpritePalette palette, Tower tower, string visual,
@@ -463,6 +515,11 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 case EffectKind.TowerLost:
                     DrawRetirement(mesh, palette, effect, from, size, p, true); return true;
                 case EffectKind.UnitShot:
+                    if (effect.Shot == "beam")
+                    {
+                        DrawBeam(mesh, from, to, size, now - effect.StartMs);
+                        return true;
+                    }
                     if (effect.TowerId != null)
                     {
                         DrawFishWave(mesh, from, to, size, now - effect.StartMs);
@@ -483,6 +540,63 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 case "push":
                     DrawBrush(mesh, from, axes, p, effect.Kind == "push"); return true;
                 default: return false;
+            }
+        }
+
+        private static void DrawBeam(VertexHelper mesh, Vector2 from, Vector2 to, float size, int age)
+        {
+            if (age < 0 || age >= 150) return;
+            float p = age / 150f;
+            Vector2 origin = from + Vector2.up * size * .32f;
+            Vector2 delta = to - origin;
+            float length = delta.magnitude;
+            if (length < .001f) return;
+            Vector2 direction = delta / length;
+            Vector2 side = new Vector2(-direction.y, direction.x);
+            float reach = Mathf.Clamp01(p / .22f);
+            float fade = p < .55f ? 1 : 1 - (p - .55f) / .45f;
+            Vector2 tip = origin + direction * (length * reach);
+            // The falloff sits in the width: a wide dull crimson shell, a hot ring, then a thin white core.
+            float core = size * Mathf.Lerp(.10f, .04f, p);
+            Quad(mesh, origin + side * (core * 2.6f), tip + side * (core * 2.3f),
+                tip - side * (core * 2.3f), origin - side * (core * 2.6f), Fade(BeamHalo, .22f * fade));
+            Quad(mesh, origin + side * (core * 1.85f), tip + side * (core * 1.55f),
+                tip - side * (core * 1.55f), origin - side * (core * 1.85f), Fade(BeamOuter, .78f * fade));
+            Quad(mesh, origin + side * core, tip + side * (core * .72f),
+                tip - side * (core * .72f), origin - side * core, Fade(BeamMid, .92f * fade));
+            Quad(mesh, origin + side * (core * .52f), tip + side * (core * .3f),
+                tip - side * (core * .3f), origin - side * (core * .52f), Fade(BeamCore, .96f * fade));
+            if (p < .45f)
+            {
+                float flare = .26f * (1 - p / .45f);
+                Polygon(mesh, origin, Vector2.one * size * flare * 1.5f, 0,
+                    Fade(BeamOuter, .5f * (1 - p / .45f)), 10);
+                Polygon(mesh, origin, Vector2.one * size * flare, 0,
+                    Fade(BeamCore, .8f * (1 - p / .45f)), 10);
+            }
+            if (reach < 1) return;
+            float q = Mathf.Clamp01((p - .22f) / .78f);
+            DrawRing(mesh, to, size * (.22f + .85f * q), size * .06f, Fade(BeamMid, (1 - q) * .9f), 16);
+            DrawRing(mesh, to, size * (.16f + .6f * q), size * .025f, Fade(BeamCore, (1 - q) * .7f), 12);
+            for (int i = -1; i <= 1; i++)
+            {
+                Vector2 ray = (direction * .8f + side * (i * .95f)) * size * (.35f + .5f * q);
+                Vector2 width = side * size * .05f;
+                Quad(mesh, to + width, to - width, to + ray - width, to + ray + width,
+                    Fade(BeamCore, (1 - q) * .78f));
+            }
+        }
+
+        private static void DrawRing(VertexHelper mesh, Vector2 center, float radius, float thickness,
+            Color color, int count)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float a0 = i * Mathf.PI * 2 / count, a1 = (i + 1) * Mathf.PI * 2 / count;
+                Vector2 d0 = new Vector2(Mathf.Cos(a0), Mathf.Sin(a0));
+                Vector2 d1 = new Vector2(Mathf.Cos(a1), Mathf.Sin(a1));
+                Quad(mesh, center + d0 * (radius - thickness), center + d1 * (radius - thickness),
+                    center + d1 * (radius + thickness), center + d0 * (radius + thickness), color);
             }
         }
 

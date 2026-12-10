@@ -97,6 +97,8 @@ namespace HomelessPetHelper.Modules.Siege
             public int abilityCharges;
             public int abilityCooldownMs;
             public int attackWindupMs;
+            public string attackForm;
+            public string moveStyle;
             public int skillCooldownMs;
             public int skillLeadMs;
             public int skillHits;
