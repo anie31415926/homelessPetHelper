@@ -510,9 +510,15 @@
         "gain": 8,
         "attackForm": "beam",
         "moveStyle": "float",
-        "ability": "none",
+        "ability": "warp",
         "abilityRadius": 0,
         "abilityPeriodMs": 0,
+        "skillCooldownMs": 6000,
+        "skillLeadMs": 0,
+        "skillHits": 0,
+        "skillIntervalMs": 0,
+        "skillRange": 120,
+        "skillDistance": 90,
         "upgradeId": "triDisc",
         "bag": false
       },
@@ -1678,7 +1684,7 @@
       },
       {
         "key": "detail.disc",
-        "value": "从盘底打出光束隔空拆塔，射程最远，耐久很低。"
+        "value": "从盘底打出光束隔空拆塔，射程最远，耐久很低。冷却好了会撕开虫洞，往前跳一段。"
       },
       {
         "key": "unit.triDisc",

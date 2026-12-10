@@ -241,7 +241,8 @@ namespace HomelessPetHelper.Modules.Siege
                     "unit numbers"
                 );
                 Require(new[] { "none", "aura", "brace", "reroute", "burst", "braceAura",
-                    "mend", "interfere", "impact", SiegeUnitBehaviorSet.Thrust }.Contains(u.ability), "ability");
+                    "mend", "interfere", "impact", SiegeUnitBehaviorSet.Thrust,
+                    SiegeUnitBehaviorSet.Warp }.Contains(u.ability), "ability");
                 Require(!string.IsNullOrWhiteSpace(u.nameKey) && !string.IsNullOrWhiteSpace(u.detailKey), "unit text");
                 Require(
                     string.IsNullOrEmpty(u.upgradeId)
@@ -257,6 +258,8 @@ namespace HomelessPetHelper.Modules.Siege
                     && u.burstIntervalMs > 0), "burst");
                 Require(u.ability != "braceAura" || (u.abilityRadius > 0 && u.auraTargets > 0
                     && u.auraTargets <= 4 && u.auraRearmMs > 0), "brace aura");
+                Require(u.ability != SiegeUnitBehaviorSet.Warp || (u.skillCooldownMs > 0 && u.skillRange > 0
+                    && u.skillDistance > 0), "warp");
             }
             Require(Units.Any(x => x.Bag && x.Cost > 0), "bag empty");
         }

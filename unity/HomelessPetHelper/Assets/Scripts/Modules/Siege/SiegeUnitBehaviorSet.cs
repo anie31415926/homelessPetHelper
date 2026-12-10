@@ -13,6 +13,7 @@ namespace HomelessPetHelper.Modules.Siege
     {
         public const string BasicAttackId = "basicAttack";
         public const string Thrust = "thrust";
+        public const string Warp = "warp";
 
         public BodyDefinition Body { get; }
         public AttackDefinition Attack { get; }
@@ -98,6 +99,15 @@ namespace HomelessPetHelper.Modules.Siege
                         new TargetingDefinition(TargetMode.NearestEnemy, data.skillRange, 1),
                         new CastDefinition(data.skillLeadMs, true),
                         new DamageAction(data.skillDamage, data.skillHits, data.skillIntervalMs, DeliveryKind.Direct),
+                        0
+                    );
+                case Warp:
+                    // Instant, so the cast lock would only steal a movement tick; the jump itself is the payoff.
+                    return new BehaviorDefinition(
+                        data.ability, data.ability, TriggerKind.Interval, data.skillCooldownMs, true,
+                        new TargetingDefinition(TargetMode.NearestEnemy, data.skillRange, 1),
+                        CastDefinition.None,
+                        new WarpAction(data.skillDistance),
                         0
                     );
                 default:
@@ -316,6 +326,14 @@ namespace HomelessPetHelper.Modules.Siege
             public double Amount { get; }
 
             internal ImpactAction(double amount) : base("impact") => Amount = amount;
+        }
+
+        /// <summary>Forward displacement along the lane. Pure geometry: no damage, no target lock.</summary>
+        public sealed class WarpAction : ActionDefinition
+        {
+            public double Distance { get; }
+
+            internal WarpAction(double distance) : base("warp") => Distance = distance;
         }
 
         public enum TriggerKind

@@ -51,6 +51,9 @@ namespace HomelessPetHelper.Modules.Siege
         public int SkillIntervalMs => Ability == SiegeUnitBehaviorSet.Thrust ? SkillAction.RepeatIntervalMs : 0;
         public double SkillRange => Ability == SiegeUnitBehaviorSet.Thrust ? Model.Additional.Targeting.Range : 0;
         public double SkillDamage => Ability == SiegeUnitBehaviorSet.Thrust ? SkillAction.Amount : 0;
+        public double SkillDistance => Ability == SiegeUnitBehaviorSet.Warp
+            ? ((SiegeUnitBehaviorSet.WarpAction)Model.Additional.Action).Distance
+            : 0;
         private SiegeUnitBehaviorSet.DamageAction SkillAction =>
             (SiegeUnitBehaviorSet.DamageAction)Model.Additional.Action;
 

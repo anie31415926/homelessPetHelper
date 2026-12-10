@@ -9,6 +9,7 @@ namespace HomelessPetHelper.Modules.Siege
     /// <summary>Single dispatcher for unit behaviors. Definitions decide what exists; this class executes it.</summary>
     internal static class SiegeUnitBehaviors
     {
+        internal const int WarpBlinkMs = 260;
         internal static void Advance(SiegeState state, SiegeCatalog catalog)
         {
             // Keep the established stage order. Interleaving different ability kinds by unit would change
@@ -17,11 +18,12 @@ namespace HomelessPetHelper.Modules.Siege
             AdvanceKind(state, catalog, "braceAura");
             AdvanceKind(state, catalog, "mend");
             AdvanceKind(state, catalog, SiegeUnitBehaviorSet.Thrust);
+            AdvanceKind(state, catalog, SiegeUnitBehaviorSet.Warp);
         }
 
         private static void AdvanceKind(SiegeState state, SiegeCatalog catalog, string kind)
         {
-            if (kind == SiegeUnitBehaviorSet.Thrust
+            if ((kind == SiegeUnitBehaviorSet.Thrust || kind == SiegeUnitBehaviorSet.Warp)
                 && (!state.Realtime || state.Paused || state.Phase != BattlePhase.Running)) return;
             foreach (var unit in state.Troops)
             {
@@ -41,6 +43,9 @@ namespace HomelessPetHelper.Modules.Siege
                         break;
                     case "damage":
                         Thrust(state, catalog, unit, behavior, runtime);
+                        break;
+                    case "warp":
+                        WarpJump(state, catalog, unit, behavior, runtime);
                         break;
                 }
             }
@@ -231,6 +236,58 @@ namespace HomelessPetHelper.Modules.Siege
                 Cancel(runtime);
                 return;
             }
+        }
+
+        /// <summary>
+        /// Jump the body forward along its own lane. This is rule state, not a presentation blink: the
+        /// landing distance is committed now and every later tick reads it.
+        /// </summary>
+        private static void WarpJump(SiegeState state, SiegeCatalog catalog, Unit unit, Behavior behavior,
+            Runtime runtime)
+        {
+            if (runtime.NextReadyMs > state.ElapsedMs || !CanParticipate(unit)) return;
+            if (unit.HeldUntilMs > state.ElapsedMs || unit.FreePosition.HasValue) return;
+            var tower = Target(state, catalog, unit, behavior);
+            if (tower == null) return;
+            var warp = (SiegeUnitBehaviorSet.WarpAction)behavior.Action;
+            var definition = catalog.Unit(unit.DefinitionId);
+            var lane = catalog.Lane(unit.LaneId);
+            double limit = lane.Length;
+            var animal = state.AnimalState;
+            if (animal.GuardLane == unit.LaneId && animal.GuardUntilMs > state.ElapsedMs)
+                limit = Math.Min(limit, lane.Length * catalog.Rules.GuardStart);
+            double landing = Math.Min(unit.Distance + warp.Distance, limit);
+            // Never park the body inside a tower: prefer crossing it, but never travel further than the blink.
+            double band = definition.Reach * .65;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                bool snapped = false;
+                foreach (var other in state.Defenses)
+                {
+                    if (other.Hp <= 0 || other.Status != TowerStatus.Active || other.LaneId != unit.LaneId) continue;
+                    if (landing <= other.Distance - band || landing >= other.Distance + band) continue;
+                    double past = other.Distance + band;
+                    landing = past <= unit.Distance + warp.Distance && past <= limit
+                        ? past
+                        : Math.Max(unit.Distance, other.Distance - band);
+                    snapped = true;
+                    break;
+                }
+                if (!snapped) break;
+            }
+            if (landing <= unit.Distance + .5)
+            {
+                // Still walled off: retry shortly instead of spending the whole cooldown on a no-op.
+                runtime.NextReadyMs = state.ElapsedMs + 250;
+                return;
+            }
+            var from = SiegeEntities.Position(catalog, unit);
+            unit.Distance = landing;
+            runtime.NextReadyMs = state.ElapsedMs + behavior.IntervalMs;
+            state.EmitEffect(EffectKind.UnitWarp, from, state.ElapsedMs + WarpBlinkMs,
+                to: SiegeGeometry.Position(catalog, unit), startMs: state.ElapsedMs,
+                visual: definition.Icon, unitId: unit.Id);
+            SiegeEntities.Record(state, catalog, "event.warp");
         }
 
         private static void Cancel(Runtime runtime)

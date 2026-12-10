@@ -17,6 +17,9 @@ namespace HomelessPetHelper.Modules.Siege
                 return unit.abilityCharges == 0 && unit.skillHits >= 2 && unit.skillIntervalMs > 0
                     && unit.skillCooldownMs > 0 && unit.skillRange > 0 && unit.skillLeadMs >= 0
                     && SiegeCatalog.Finite(unit.skillDamage) && unit.skillDamage > 0;
+            if (unit.ability == SiegeUnitBehaviorSet.Warp)
+                return unit.abilityCharges == 0 && unit.skillCooldownMs > 0
+                    && unit.skillRange > 0 && unit.skillDistance > 0;
             return unit.abilityCharges == 0;
         }
     }

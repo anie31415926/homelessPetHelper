@@ -72,6 +72,59 @@ namespace HomelessPetHelper.Tests.Siege.EditMode
         }
 
         [Test]
+        public void WarpIsItsOwnBehaviourAndMovesTheBodyForwardOnCooldown()
+        {
+            var data = Data();
+            data.rules.openingEnergy = data.rules.energyCap;
+            data.rules.resourcePeriodMs = data.rules.stepMs;
+            data.rules.animalBuilds = 0;
+            foreach (var profile in data.animalStates) profile.periodMs = 1000000;
+            foreach (var encounter in data.encounters)
+            {
+                encounter.holdDurationMs = 0;
+                encounter.carryDurationMs = 0;
+            }
+            var catalog = new SiegeCatalog(data);
+            var disc = catalog.Unit("disc");
+            Assert.That(disc.Ability, Is.EqualTo(SiegeUnitBehaviorSet.Warp));
+            var behavior = disc.Behaviors[1];
+            Assert.That(behavior.Kind, Is.EqualTo(SiegeUnitBehaviorSet.Warp));
+            Assert.That(behavior.IntervalMs, Is.EqualTo(6000));
+            Assert.That(behavior.Targeting.Range, Is.EqualTo(120));
+            Assert.That(behavior.Cast.LeadMs, Is.EqualTo(0));
+            Assert.That(behavior.Cast.LockMovement, Is.False, "a blink must not freeze the body");
+            Assert.That(disc.SkillDistance, Is.EqualTo(90));
+
+            foreach (var tower in data.towerTypes)
+            {
+                tower.range = .01;
+                tower.damage = 0;
+            }
+            var battle = new SiegeSession(catalog, 19, "calm", "warp", "dog");
+            battle.EnableRealtime();
+            int discId = DeployFirst(battle, "disc");
+            var jumpTimes = new System.Collections.Generic.List<int>();
+            double previous = 0;
+            for (int time = 0; time < 24000; time += 50)
+            {
+                battle.Advance(50);
+                var unit = battle.Snapshot.Units.FirstOrDefault(x => x.Id == discId);
+                if (unit == null) break;
+                double moved = unit.Distance - previous;
+                if (moved > 5)
+                {
+                    jumpTimes.Add(time);
+                    Assert.That(moved, Is.LessThanOrEqualTo(91.5), "the blink overshot its configured distance");
+                }
+                previous = unit.Distance;
+            }
+            Assert.That(jumpTimes.Count, Is.GreaterThan(0), "disc never warped");
+            for (int i = 1; i < jumpTimes.Count; i++)
+                Assert.That(jumpTimes[i] - jumpTimes[i - 1], Is.GreaterThanOrEqualTo(5900),
+                    "the blink fired before its cooldown");
+        }
+
+        [Test]
         public void BehaviorSnapshotsKeepAttackAndSkillStatesDetachedFromLiveCombat()
         {
             var data = Data();
@@ -109,13 +162,15 @@ namespace HomelessPetHelper.Tests.Siege.EditMode
             Assert.That(before.TargetId, Is.EqualTo(later.TargetId), "the committed cast changed targets");
         }
 
-        private static int DeployFirstFish(SiegeSession battle)
+        private static int DeployFirstFish(SiegeSession battle) => DeployFirst(battle, "fish");
+
+        private static int DeployFirst(SiegeSession battle, string definitionId)
         {
             var origin = battle.Catalog.Lanes[0].PointAt(0);
             for (int i = 0; i < 40; i++)
             {
                 var card = battle.Snapshot.Hand[0];
-                bool fish = card.DefinitionId == "fish";
+                bool wanted = card.DefinitionId == definitionId;
                 var order = new SiegeOrder
                 {
                     SessionId = battle.Snapshot.SessionId,
@@ -124,10 +179,10 @@ namespace HomelessPetHelper.Tests.Siege.EditMode
                     DeployPoint = origin,
                 };
                 Assert.That(battle.TryOrder(order, true, out string reason, out _), Is.True, reason);
-                if (fish) return battle.Snapshot.Units.Last().Id;
+                if (wanted) return battle.Snapshot.Units.Last().Id;
                 battle.Advance(50);
             }
-            Assert.Fail("Supply never dealt a fish card");
+            Assert.Fail("Supply never dealt a " + definitionId + " card");
             return 0;
         }
     }

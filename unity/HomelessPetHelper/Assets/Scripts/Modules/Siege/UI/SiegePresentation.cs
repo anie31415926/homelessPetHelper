@@ -24,6 +24,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
         private static readonly Color BeamOuter = new Color32(198, 32, 18, 255);
         private static readonly Color BeamMid = new Color32(244, 74, 40, 255);
         private static readonly Color BeamCore = new Color32(255, 250, 243, 255);
+        private static readonly Color WarpRim = new Color32(255, 252, 246, 255);
         private readonly Dictionary<int, Track> _tracks = new Dictionary<int, Track>(96);
         private readonly Dictionary<string, Effect> _fishHits = new Dictionary<string, Effect>(24);
         private readonly List<int> _stale = new List<int>(96);
@@ -39,7 +40,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             public int Seen, MovedAt, WindupAt, Steps;
             public float Phase, Facing;
             public double Travel;
-            public Effect Deploy, Strike, Hit;
+            public Effect Deploy, Strike, Hit, Warp;
             public SiegeUnitSoundProfile Sound;
             // Skill marks outlive one sample: the rise spans the whole cast, hits arrive one per sample.
             public Effect SkillRise;
@@ -108,7 +109,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
             track.Point = point;
             track.Seen = _sample;
             // Effect instances belong to a reusable snapshot, so only use this sample's references.
-            track.Deploy = track.Strike = track.Hit = null;
+            track.Deploy = track.Strike = track.Hit = track.Warp = null;
             _tracks[unit.Id] = track;
         }
 
@@ -144,6 +145,7 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     else track.SkillHit2 = effect.StartMs;
                     break;
                 case EffectKind.UnitSkillFinisher: track.SkillFinisherAt = effect.StartMs; break;
+                case EffectKind.UnitWarp: track.Warp = effect; break;
                 default: return;
             }
             _tracks[effect.UnitId] = track;
@@ -210,6 +212,11 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 DrawFishAttack(mesh, palette, unit, center, size, now, projection, towerSize, track);
                 return;
             }
+            if (track.Warp != null && now - track.Warp.StartMs < WarpSpan(track.Warp))
+            {
+                DrawWarpArrival(mesh, palette, visual, center, size, now, track);
+                return;
+            }
             if (moveStyle == SiegeUnitBehaviorSet.BodyDefinition.Float)
             {
                 DrawFloatingUnit(mesh, palette, visual, unit, center, size, now, track);
@@ -256,6 +263,25 @@ namespace HomelessPetHelper.Modules.Siege.UI
             }
             DrawSprite(mesh, palette, visual, center + Vector2.up * (hop * size) + shift, size * stretch, angle,
                 tint);
+        }
+
+        // The rule layer owns the blink length; presentation only reads it off the effect it already has.
+        private static int WarpSpan(Effect effect) => Mathf.Max(1, effect.UntilMs - effect.StartMs);
+
+        // The body is already at the landing point in rule space; it is only hidden while the throat is
+        // open, then pops out of the ring with a short overshoot.
+        private static void DrawWarpArrival(VertexHelper mesh, SceneSpritePalette palette, string visual,
+            Vector2 center, float size, int now, Track track)
+        {
+            float age = now - track.Warp.StartMs;
+            float half = WarpSpan(track.Warp) * .5f;
+            if (age < half) return;
+            float p = Mathf.Clamp01((age - half) / half);
+            float settle = (1 - p) * (1 - p);
+            float lift = .34f + settle * .22f;
+            DrawShadow(mesh, center + Vector2.down * size * .54f, size * .9f, lift + .25f);
+            DrawSprite(mesh, palette, visual, center + Vector2.up * (lift * size), size * (1 + settle * .3f),
+                settle * .45f * (track.Facing < 0 ? 1 : -1), Color.white);
         }
 
         // Hovering bodies never touch the lane: a slow vertical breath, a lazy roll and a shallow drift,
@@ -536,6 +562,9 @@ namespace HomelessPetHelper.Modules.Siege.UI
                     DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, false); return true;
                 case EffectKind.UnitSkillFinisher:
                     DrawThrustPierce(mesh, from, to, size, now - effect.StartMs, true); return true;
+                case EffectKind.UnitWarp:
+                    DrawWarp(mesh, from, to, size, now - effect.StartMs, Mathf.Max(1, effect.UntilMs - effect.StartMs));
+                    return true;
                 case "sweep":
                 case "push":
                     DrawBrush(mesh, from, axes, p, effect.Kind == "push"); return true;
@@ -585,6 +614,34 @@ namespace HomelessPetHelper.Modules.Siege.UI
                 Quad(mesh, to + width, to - width, to + ray - width, to + ray + width,
                     Fade(BeamCore, (1 - q) * .78f));
             }
+        }
+
+        private static void DrawWarp(VertexHelper mesh, Vector2 from, Vector2 to, float size, int age, int span)
+        {
+            if (age < 0 || age >= span) return;
+            float half = span * .5f;
+            float lift = size * .34f;
+            if (age < half)
+            {
+                // Collapse: the ring closes on the body until nothing is left.
+                float k = age / half;
+                DrawRing(mesh, from + Vector2.up * lift, size * (.98f - .42f * k), size * .07f,
+                    Fade(WarpRim, 1 - k * .25f), 18);
+                DrawRing(mesh, from + Vector2.up * lift, size * (.72f - .4f * k), size * .04f,
+                    Fade(BeamOuter, 1 - k), 12);
+                return;
+            }
+            // Release: two offset rings open at the landing point and a short vertical smear hangs there.
+            float q = (age - half) / half;
+            Vector2 mouth = to + Vector2.up * lift;
+            float fade = 1 - q;
+            DrawRing(mesh, mouth, size * (.32f + .92f * q), size * (.09f - .05f * q),
+                Fade(WarpRim, fade * .95f), 18);
+            DrawRing(mesh, mouth, size * (.5f + 1.15f * q), size * .035f, Fade(BeamOuter, fade * .8f), 14);
+            float smear = size * .55f * fade;
+            Quad(mesh, mouth + new Vector2(-size * .05f, smear), mouth + new Vector2(size * .05f, smear),
+                mouth + new Vector2(size * .05f, -smear * .4f), mouth + new Vector2(-size * .05f, -smear * .4f),
+                Fade(BeamMid, fade * .35f));
         }
 
         private static void DrawRing(VertexHelper mesh, Vector2 center, float radius, float thickness,

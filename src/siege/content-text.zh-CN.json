@@ -9,7 +9,7 @@
   "unit.pinwheel": "羽毛风车", "detail.pinwheel": "一次主动改道，经过真实空间轨迹，不免伤。",
   "unit.bone": "小骨头", "detail.bone": "慢速耐打，单次拆解扎实。",
   "unit.boneWheel": "骨头风车", "detail.boneWheel": "初次接塔三连敲，被推离、转线或目标被拆后，余下敲击作废。",
-  "unit.disc": "小飞碟", "detail.disc": "从盘底打出光束隔空拆塔，射程最远，耐久很低。",
+  "unit.disc": "小飞碟", "detail.disc": "从盘底打出光束隔空拆塔，射程最远，耐久很低。冷却好了会撕开虫洞，往前跳一段。",
   "unit.triDisc": "三叶飞盘", "detail.triDisc": "可以拆塔后主动改道一次，不会越塔或无敌。",
   "unit.rope": "绳结玩具", "detail.rope": "抓地抵消一次推退，仍承受损耗。",
   "unit.ropeOctopus": "绳结章鱼", "detail.ropeOctopus": "自身抗推一次；展开绳臂，给附近最多两位同伴各挂一次性稳绳，仅展开一次。",

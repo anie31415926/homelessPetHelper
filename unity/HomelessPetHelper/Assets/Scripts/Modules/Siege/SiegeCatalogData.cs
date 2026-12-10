@@ -105,6 +105,7 @@ namespace HomelessPetHelper.Modules.Siege
             public int skillIntervalMs;
             public double skillRange;
             public double skillDamage;
+            public double skillDistance;
         }
 
         [Serializable]

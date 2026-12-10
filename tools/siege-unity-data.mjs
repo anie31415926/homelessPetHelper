@@ -10,7 +10,8 @@ const pascal = key => key[0].toUpperCase() + key.slice(1);
 const groups = { Rules: CATALOG.rules, Unit: {...CATALOG.units[0], ...UNIT_DEFAULTS, mergeCount: 0,
     abilityPower: 0, abilityCharges: 0, abilityCooldownMs: 0, attackWindupMs: 0, attackForm: 'direct',
     moveStyle: 'walk',
-    skillCooldownMs: 0, skillLeadMs: 0, skillHits: 0, skillIntervalMs: 0, skillRange: 0, skillDamage: 0}, Tower: CATALOG.tower,
+    skillCooldownMs: 0, skillLeadMs: 0, skillHits: 0, skillIntervalMs: 0, skillRange: 0, skillDamage: 0,
+    skillDistance: 0}, Tower: CATALOG.tower,
     Profile: CATALOG.animalStates[0], Pad: CATALOG.map.pads[0],
     TowerType: CONTENT.towers[0], Encounter: {...CONTENT.encounters[0], rotateSupply: false, manualMergeOnly: false} };
 const type = (key, value) => key === 'upgradeId' || value === null ? 'string' :

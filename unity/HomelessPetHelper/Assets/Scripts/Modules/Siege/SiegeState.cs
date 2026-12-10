@@ -501,6 +501,7 @@ namespace HomelessPetHelper.Modules.Siege
             public const string UnitSkillRise = "unitSkillRise";
             public const string UnitSkillHit = "unitSkillHit";
             public const string UnitSkillFinisher = "unitSkillFinisher";
+            public const string UnitWarp = "unitWarp";
         }
 
         public sealed class Effect

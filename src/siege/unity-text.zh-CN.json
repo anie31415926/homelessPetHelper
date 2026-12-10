@@ -181,7 +181,7 @@
   "unit.boneWheel": "骨头风车",
   "detail.boneWheel": "初次接塔三连敲，被推离、转线或目标被拆后，余下敲击作废。",
   "unit.disc": "小飞碟",
-  "detail.disc": "从盘底打出光束隔空拆塔，射程最远，耐久很低。",
+  "detail.disc": "从盘底打出光束隔空拆塔，射程最远，耐久很低。冷却好了会撕开虫洞，往前跳一段。",
   "unit.triDisc": "三叶飞盘",
   "detail.triDisc": "可以拆塔后主动改道一次，不会越塔或无敌。",
   "unit.rope": "绳结玩具",
