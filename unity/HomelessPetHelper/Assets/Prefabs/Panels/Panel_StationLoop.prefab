@@ -9772,6 +9772,7 @@ GameObject:
   - component: {fileID: 1707663027048358033}
   - component: {fileID: 2067453268411220252}
   - component: {fileID: 3809791092591750002}
+  - component: {fileID: 7465033726466583463}
   m_Layer: 0
   m_Name: MemorialCardTemplate
   m_TagString: Untagged
@@ -9917,6 +9918,21 @@ MonoBehaviour:
   _portrait: {fileID: 8949395953214006792}
   _label: {fileID: 8122355097955132527}
   _button: {fileID: 2067453268411220252}
+--- !u!114 &7465033726466583463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4092733311321798608}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 362f849ca8641e84c87c8cd31a1b1747, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scope: {fileID: 0}
+  _cueId: ui.tap
+  _silent: 0
 --- !u!1 &4131620525274006322
 GameObject:
   m_ObjectHideFlags: 0
@@ -13028,6 +13044,7 @@ GameObject:
   - component: {fileID: 1245618278060923081}
   - component: {fileID: 5129161605851258705}
   - component: {fileID: 4854132704058824459}
+  - component: {fileID: 3237927747996360144}
   m_Layer: 0
   m_Name: EconomyOfferTemplate
   m_TagString: Untagged
@@ -13180,6 +13197,21 @@ MonoBehaviour:
   _ownedPaper: {fileID: 831318876, guid: 14be07902d7979b41927467a46b598a3, type: 3}
   _idleState: {r: 0.34509805, g: 0.40784314, b: 0.36078432, a: 0.78431374}
   _ownedState: {r: 0.22745098, g: 0.4, b: 0.2901961, a: 1}
+--- !u!114 &3237927747996360144
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5854028210064861705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 362f849ca8641e84c87c8cd31a1b1747, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scope: {fileID: 0}
+  _cueId: ui.tap
+  _silent: 0
 --- !u!1 &5868992538034484803
 GameObject:
   m_ObjectHideFlags: 0
@@ -21015,6 +21047,7 @@ GameObject:
   - component: {fileID: 8972000000000000103}
   - component: {fileID: 8972000000000000104}
   - component: {fileID: 8972000000000000105}
+  - component: {fileID: 7634629915475089926}
   m_Layer: 0
   m_Name: TabStation
   m_TagString: Untagged
@@ -21145,6 +21178,21 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &7634629915475089926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8972000000000000100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 362f849ca8641e84c87c8cd31a1b1747, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scope: {fileID: 0}
+  _cueId: ui.tap
+  _silent: 0
 --- !u!1 &8972000000000000110
 GameObject:
   m_ObjectHideFlags: 0
@@ -21237,6 +21285,7 @@ GameObject:
   - component: {fileID: 8972000000000000203}
   - component: {fileID: 8972000000000000204}
   - component: {fileID: 8972000000000000205}
+  - component: {fileID: 3462063423790210951}
   m_Layer: 0
   m_Name: TabEconomy
   m_TagString: Untagged
@@ -21367,6 +21416,21 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &3462063423790210951
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8972000000000000200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 362f849ca8641e84c87c8cd31a1b1747, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scope: {fileID: 0}
+  _cueId: ui.tap
+  _silent: 0
 --- !u!1 &8972000000000000210
 GameObject:
   m_ObjectHideFlags: 0
@@ -21459,6 +21523,7 @@ GameObject:
   - component: {fileID: 8972000000000000303}
   - component: {fileID: 8972000000000000304}
   - component: {fileID: 8972000000000000305}
+  - component: {fileID: 2332744080851376838}
   m_Layer: 0
   m_Name: TabMemorial
   m_TagString: Untagged
@@ -21589,6 +21654,21 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &2332744080851376838
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8972000000000000300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 362f849ca8641e84c87c8cd31a1b1747, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scope: {fileID: 0}
+  _cueId: ui.tap
+  _silent: 0
 --- !u!1 &8972000000000000310
 GameObject:
   m_ObjectHideFlags: 0
@@ -21681,6 +21761,7 @@ GameObject:
   - component: {fileID: 8972000000000000403}
   - component: {fileID: 8972000000000000404}
   - component: {fileID: 8972000000000000405}
+  - component: {fileID: 4516628775483418309}
   m_Layer: 0
   m_Name: TabSettings
   m_TagString: Untagged
@@ -21811,6 +21892,21 @@ MonoBehaviour:
   m_FlexibleWidth: 1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
+--- !u!114 &4516628775483418309
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8972000000000000400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 362f849ca8641e84c87c8cd31a1b1747, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _scope: {fileID: 0}
+  _cueId: ui.tap
+  _silent: 0
 --- !u!1 &8972000000000000410
 GameObject:
   m_ObjectHideFlags: 0
